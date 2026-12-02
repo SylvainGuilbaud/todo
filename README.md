@@ -172,7 +172,7 @@ scripts/load-dashboards.sh               # charge le dossier « Meteo » dans IR
 | `Meteo/VillesObservations` | MeteoObservation | précipitations, vent et températures observées par ville |
 
 - DSW : http://localhost:8480/dsw (redirigé vers `/dsw/index.html`). Connexion : login `_SYSTEM`, mot de passe `SYS`, namespace `TODO`,
-  puis dossier `Meteo`. (Si la page ne répond pas, vérifier que Docker n'est pas saturé : voir « Ressources » plus bas.)
+  puis dossier `Meteo`.
 - La carte du monde (`Meteo/PaysCarte`) utilise le portlet DSW `worldMap`. Les noms de pays doivent être ceux de la carte Highcharts
   (d'où « United States of America » dans `Meteo.Country`). Une liste « Critère » change la mesure affichée par la carte **et** par le tableau
   « Valeurs par pays » (un pivot à une seule colonne par critère, `Pays_Val_*`) : température max / min / moyenne, records, précipitations, vent.
@@ -180,12 +180,6 @@ scripts/load-dashboards.sh               # charge le dossier « Meteo » dans IR
   (il exigeait des paires nom / valeur, d'où une colonne en double dans le tableau) et pour accepter une légende de couleurs avec valeurs négatives.
 - Portail IRIS : http://localhost:8480/csp/todo/_DeepSee.UserPortal.Home.zen
 
-
-## Ressources
-
-La pile complète (IRIS, cubes, Jupyter, DSW) consomme de la mémoire : le journal tourne vite pendant les chargements massifs (fichiers de 1 Go) et
-les bases dépassent 6 Go (limite Community : 10 Go de bases, journal non compté). Sur un poste chargé, Docker Desktop (16 Go) peut saturer la
-mémoire ; IRIS gèle alors (« Write Daemon … died / Freezing system »). `docker restart -t 90 todo-iris` relance l'instance, qui se rétablit seule.
 
 ## Autres fichiers
 
