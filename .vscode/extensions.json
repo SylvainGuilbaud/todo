@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "ms-toolsai.jupyter",
+    "ms-python.python",
+    "intersystems-community.servermanager",
+    "intersystems-community.vscode-objectscript",
+    "humao.rest-client"
+  ]
+}

@@ -1,0 +1,10 @@
+[Actions]
+ModifyUser:Name=_SYSTEM,ChangePassword=0,PasswordNeverExpires=1
+ModifyUser:Name=SuperUser,ChangePassword=0,PasswordNeverExpires=1
+CreateResource:Name=%DB_TODO_DATA,Description=Database resource for TODO_DATA
+CreateResource:Name=%DB_TODO_CODE,Description=Database resource for TODO_CODE
+CreateDatabase:Name=TODO_DATA,Directory=/iris/databases/todo_data,Resource=%DB_TODO_DATA
+CreateDatabase:Name=TODO_CODE,Directory=/iris/databases/todo_code,Resource=%DB_TODO_CODE
+CreateNamespace:Name=TODO,Globals=TODO_DATA,Routines=TODO_CODE,Interop=1
+ModifyApplication:Name=/csp/todo,DeepSeeEnabled=1
+ModifyService:Name=%Service_CallIn,Enabled=1,AutheEnabled=48

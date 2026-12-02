@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1370" height="800" viewBox="0 0 1370 800" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40" y="38" font-size="22" font-weight="bold" fill="#111827">Modèle de données Meteo (namespace TODO)</text>
+<text x="40" y="60" font-size="13" fill="#4b5563">Classes persistantes src/Meteo/*.cls · les flèches sont des propriétés de type référence : en SQL, Station-&gt;Country-&gt;Name remplace une jointure</text>
+<path d="M380,145.0 L345.0,145.0 L345.0,107.0 L310,107.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M380,189.0 L345.0,189.0 L345.0,297.0 L310,297.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M610,332 L610,470" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<text x="604" y="350" font-size="11" text-anchor="end" fill="#374151">Department (N→1)</text>
+<path d="M650,299.0 L703.0,299.0 L703.0,497.0 L720,497.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M270,470 L270,346" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<text x="264" y="462" font-size="11" text-anchor="end" fill="#374151">Country (N→1)</text>
+<path d="M720,145.0 L685.0,145.0 L685.0,107.0 L650,107.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M380,557.0 L345.0,557.0 L345.0,497.0 L310,497.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M720,557.0 L685.0,557.0 L685.0,497.0 L650,497.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M1060,579.0 L1025.0,579.0 L1025.0,497.0 L990,497.0" stroke="#374151" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<g><rect x="40" y="80" width="270" height="142" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M40,112 L40,86 Q40,80 46,80 L304,80 Q310,80 310,86 L310,112 Z" fill="#2563eb"/>
+<text x="52" y="95" font-size="15" font-weight="bold" fill="#ffffff">DataSource</text>
+<text x="52" y="108" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="50" y="127" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="76" y="127" font-size="13" font-weight="bold" fill="#111827">SourceCode</text>
+<text x="300" y="127" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(12)</text>
+<rect x="41" y="134" width="268" height="22" fill="#f3f4f6"/>
+<text x="76" y="149" font-size="13" font-weight="normal" fill="#111827">Name</text>
+<text x="76" y="171" font-size="13" font-weight="normal" fill="#111827">Provider</text>
+<rect x="41" y="178" width="268" height="22" fill="#f3f4f6"/>
+<text x="76" y="193" font-size="13" font-weight="normal" fill="#111827">License</text>
+<text x="76" y="215" font-size="13" font-weight="normal" fill="#111827">Url</text>
+</g>
+<g><rect x="40" y="270" width="270" height="76" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M40,302 L40,276 Q40,270 46,270 L304,270 Q310,270 310,276 L310,302 Z" fill="#2563eb"/>
+<text x="52" y="285" font-size="15" font-weight="bold" fill="#ffffff">Country</text>
+<text x="52" y="298" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="50" y="317" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="76" y="317" font-size="13" font-weight="bold" fill="#111827">CountryCode</text>
+<text x="300" y="317" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(2)</text>
+<rect x="41" y="324" width="268" height="22" fill="#f3f4f6"/>
+<text x="76" y="339" font-size="13" font-weight="normal" fill="#111827">Name</text>
+</g>
+<g><rect x="380" y="80" width="270" height="252" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M380,112 L380,86 Q380,80 386,80 L644,80 Q650,80 650,86 L650,112 Z" fill="#2563eb"/>
+<text x="392" y="95" font-size="15" font-weight="bold" fill="#ffffff">Station</text>
+<text x="392" y="108" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="390" y="127" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="416" y="127" font-size="13" font-weight="bold" fill="#111827">StationId</text>
+<text x="640" y="127" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(20)</text>
+<rect x="381" y="134" width="268" height="22" fill="#f3f4f6"/>
+<text x="390" y="149" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="416" y="149" font-size="13" font-weight="normal" fill="#111827">Source</text>
+<text x="640" y="149" font-size="11" text-anchor="end" fill="#6b7280">→ DataSource</text>
+<text x="416" y="171" font-size="13" font-weight="normal" fill="#111827">Name</text>
+<rect x="381" y="178" width="268" height="22" fill="#f3f4f6"/>
+<text x="390" y="193" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="416" y="193" font-size="13" font-weight="normal" fill="#111827">Country</text>
+<text x="640" y="193" font-size="11" text-anchor="end" fill="#6b7280">→ Country</text>
+<text x="390" y="215" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="416" y="215" font-size="13" font-weight="normal" fill="#111827">Department</text>
+<text x="640" y="215" font-size="11" text-anchor="end" fill="#6b7280">→ Department</text>
+<rect x="381" y="222" width="268" height="22" fill="#f3f4f6"/>
+<text x="416" y="237" font-size="13" font-weight="normal" fill="#111827">Latitude</text>
+<text x="416" y="259" font-size="13" font-weight="normal" fill="#111827">Longitude</text>
+<rect x="381" y="266" width="268" height="22" fill="#f3f4f6"/>
+<text x="416" y="281" font-size="13" font-weight="normal" fill="#111827">Elevation</text>
+<text x="390" y="303" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="416" y="303" font-size="13" font-weight="normal" fill="#111827">City</text>
+<text x="640" y="303" font-size="11" text-anchor="end" fill="#6b7280">→ City</text>
+<rect x="381" y="310" width="268" height="22" fill="#f3f4f6"/>
+<text x="416" y="325" font-size="13" font-weight="normal" fill="#111827">CityDistanceKm</text>
+<text x="640" y="325" font-size="11" text-anchor="end" fill="#6b7280">km</text>
+</g>
+<g><rect x="720" y="80" width="270" height="230" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<path d="M720,112 L720,86 Q720,80 726,80 L984,80 Q990,80 990,86 L990,112 Z" fill="#ea580c"/>
+<text x="732" y="95" font-size="15" font-weight="bold" fill="#ffffff">Observation</text>
+<text x="732" y="108" font-size="10.5" fill="#e5e7eb">faits · station × jour</text>
+<text x="730" y="127" font-size="10" font-weight="bold" fill="#ea580c">PK</text>
+<text x="756" y="127" font-size="13" font-weight="bold" fill="#111827">ID</text>
+<rect x="721" y="134" width="268" height="22" fill="#f3f4f6"/>
+<text x="730" y="149" font-size="10" font-weight="bold" fill="#ea580c">FK</text>
+<text x="756" y="149" font-size="13" font-weight="normal" fill="#111827">Station</text>
+<text x="980" y="149" font-size="11" text-anchor="end" fill="#6b7280">→ Station</text>
+<text x="756" y="171" font-size="13" font-weight="normal" fill="#111827">ObsDate</text>
+<text x="980" y="171" font-size="11" text-anchor="end" fill="#6b7280">DATE</text>
+<rect x="721" y="178" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="193" font-size="13" font-weight="normal" fill="#111827">PrecipMm</text>
+<text x="756" y="215" font-size="13" font-weight="normal" fill="#111827">TempMin</text>
+<rect x="721" y="222" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="237" font-size="13" font-weight="normal" fill="#111827">TempMax</text>
+<text x="756" y="259" font-size="13" font-weight="normal" fill="#111827">TempAvg</text>
+<rect x="721" y="266" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="281" font-size="13" font-weight="normal" fill="#111827">WindAvg</text>
+<text x="756" y="303" font-size="13" font-weight="normal" fill="#111827">Created</text>
+<text x="980" y="303" font-size="11" text-anchor="end" fill="#6b7280">TIMESTAMP</text>
+</g>
+<g><rect x="1060" y="80" width="270" height="120" rx="6" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<path d="M1060,112 L1060,86 Q1060,80 1066,80 L1324,80 Q1330,80 1330,86 L1330,112 Z" fill="#6b7280"/>
+<text x="1072" y="95" font-size="15" font-weight="bold" fill="#ffffff">GlobalAnomaly</text>
+<text x="1072" y="108" font-size="10.5" fill="#e5e7eb">série mondiale · mois</text>
+<text x="1070" y="127" font-size="10" font-weight="bold" fill="#6b7280">PK</text>
+<text x="1096" y="127" font-size="13" font-weight="bold" fill="#111827">ID</text>
+<rect x="1061" y="134" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="149" font-size="13" font-weight="normal" fill="#111827">Year</text>
+<text x="1320" y="149" font-size="11" text-anchor="end" fill="#6b7280">INT</text>
+<text x="1096" y="171" font-size="13" font-weight="normal" fill="#111827">Month</text>
+<text x="1320" y="171" font-size="11" text-anchor="end" fill="#6b7280">INT</text>
+<rect x="1061" y="178" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="193" font-size="13" font-weight="normal" fill="#111827">AnomalyC</text>
+<text x="1320" y="193" font-size="11" text-anchor="end" fill="#6b7280">°C</text>
+</g>
+<g><rect x="40" y="470" width="270" height="98" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M40,502 L40,476 Q40,470 46,470 L304,470 Q310,470 310,476 L310,502 Z" fill="#2563eb"/>
+<text x="52" y="485" font-size="15" font-weight="bold" fill="#ffffff">Region</text>
+<text x="52" y="498" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="50" y="517" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="76" y="517" font-size="13" font-weight="bold" fill="#111827">RegionCode</text>
+<text x="300" y="517" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(3)</text>
+<rect x="41" y="524" width="268" height="22" fill="#f3f4f6"/>
+<text x="76" y="539" font-size="13" font-weight="normal" fill="#111827">Name</text>
+<text x="50" y="561" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="76" y="561" font-size="13" font-weight="normal" fill="#111827">Country</text>
+<text x="300" y="561" font-size="11" text-anchor="end" fill="#6b7280">→ Country</text>
+</g>
+<g><rect x="380" y="470" width="270" height="98" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M380,502 L380,476 Q380,470 386,470 L644,470 Q650,470 650,476 L650,502 Z" fill="#2563eb"/>
+<text x="392" y="485" font-size="15" font-weight="bold" fill="#ffffff">Department</text>
+<text x="392" y="498" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="390" y="517" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="416" y="517" font-size="13" font-weight="bold" fill="#111827">DepartmentCode</text>
+<text x="640" y="517" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(3)</text>
+<rect x="381" y="524" width="268" height="22" fill="#f3f4f6"/>
+<text x="416" y="539" font-size="13" font-weight="normal" fill="#111827">Name</text>
+<text x="390" y="561" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="416" y="561" font-size="13" font-weight="normal" fill="#111827">Region</text>
+<text x="640" y="561" font-size="11" text-anchor="end" fill="#6b7280">→ Region</text>
+</g>
+<g><rect x="720" y="470" width="270" height="208" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<path d="M720,502 L720,476 Q720,470 726,470 L984,470 Q990,470 990,476 L990,502 Z" fill="#2563eb"/>
+<text x="732" y="485" font-size="15" font-weight="bold" fill="#ffffff">City</text>
+<text x="732" y="498" font-size="10.5" fill="#e5e7eb">référentiel</text>
+<text x="730" y="517" font-size="10" font-weight="bold" fill="#2563eb">PK</text>
+<text x="756" y="517" font-size="13" font-weight="bold" fill="#111827">CityCode</text>
+<text x="980" y="517" font-size="11" text-anchor="end" fill="#6b7280">VARCHAR(5)</text>
+<rect x="721" y="524" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="539" font-size="13" font-weight="normal" fill="#111827">Name</text>
+<text x="730" y="561" font-size="10" font-weight="bold" fill="#2563eb">FK</text>
+<text x="756" y="561" font-size="13" font-weight="normal" fill="#111827">Department</text>
+<text x="980" y="561" font-size="11" text-anchor="end" fill="#6b7280">→ Department</text>
+<rect x="721" y="568" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="583" font-size="13" font-weight="normal" fill="#111827">Population</text>
+<text x="980" y="583" font-size="11" text-anchor="end" fill="#6b7280">INT</text>
+<text x="756" y="605" font-size="13" font-weight="normal" fill="#111827">Latitude</text>
+<rect x="721" y="612" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="627" font-size="13" font-weight="normal" fill="#111827">Longitude</text>
+<text x="756" y="649" font-size="13" font-weight="normal" fill="#111827">Elevation</text>
+<rect x="721" y="656" width="268" height="22" fill="#f3f4f6"/>
+<text x="756" y="671" font-size="13" font-weight="normal" fill="#111827">Timezone</text>
+</g>
+<g><rect x="1060" y="470" width="270" height="274" rx="6" fill="#ffffff" stroke="#ea580c" stroke-width="2"/>
+<path d="M1060,502 L1060,476 Q1060,470 1066,470 L1324,470 Q1330,470 1330,476 L1330,502 Z" fill="#ea580c"/>
+<text x="1072" y="485" font-size="15" font-weight="bold" fill="#ffffff">Temperature</text>
+<text x="1072" y="498" font-size="10.5" fill="#e5e7eb">faits · ville × jour (prévisions + historique)</text>
+<text x="1070" y="517" font-size="10" font-weight="bold" fill="#ea580c">PK</text>
+<text x="1096" y="517" font-size="13" font-weight="bold" fill="#111827">ID</text>
+<rect x="1061" y="524" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="539" font-size="13" font-weight="normal" fill="#111827">RunAt</text>
+<text x="1320" y="539" font-size="11" text-anchor="end" fill="#6b7280">TIMESTAMP</text>
+<text x="1096" y="561" font-size="13" font-weight="normal" fill="#111827">Origin</text>
+<text x="1320" y="561" font-size="11" text-anchor="end" fill="#6b7280">FORECAST | OBSERVATION</text>
+<rect x="1061" y="568" width="268" height="22" fill="#f3f4f6"/>
+<text x="1070" y="583" font-size="10" font-weight="bold" fill="#ea580c">FK</text>
+<text x="1096" y="583" font-size="13" font-weight="normal" fill="#111827">City</text>
+<text x="1320" y="583" font-size="11" text-anchor="end" fill="#6b7280">→ City</text>
+<text x="1096" y="605" font-size="13" font-weight="normal" fill="#111827">ForecastDate</text>
+<text x="1320" y="605" font-size="11" text-anchor="end" fill="#6b7280">DATE</text>
+<rect x="1061" y="612" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="627" font-size="13" font-weight="normal" fill="#111827">TempMax</text>
+<text x="1096" y="649" font-size="13" font-weight="normal" fill="#111827">TempMin</text>
+<rect x="1061" y="656" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="671" font-size="13" font-weight="normal" fill="#111827">TempMean</text>
+<text x="1096" y="693" font-size="13" font-weight="normal" fill="#111827">CurrentTemp</text>
+<rect x="1061" y="700" width="268" height="22" fill="#f3f4f6"/>
+<text x="1096" y="715" font-size="13" font-weight="normal" fill="#111827">CurrentTime</text>
+<text x="1096" y="737" font-size="13" font-weight="normal" fill="#111827">Created</text>
+<text x="1320" y="737" font-size="11" text-anchor="end" fill="#6b7280">TIMESTAMP</text>
+</g>
+<rect x="40" y="748" width="16" height="16" rx="3" fill="#2563eb"/><text x="64" y="761" font-size="13" fill="#111827">Référentiel (données statiques)</text>
+<rect x="370" y="748" width="16" height="16" rx="3" fill="#ea580c"/><text x="394" y="761" font-size="13" fill="#111827">Faits (mesures + références)</text>
+<rect x="700" y="748" width="16" height="16" rx="3" fill="#6b7280"/><text x="724" y="761" font-size="13" fill="#111827">Série autonome</text>
+<text x="1000" y="761" font-size="12" fill="#6b7280">PK : clé primaire (clé naturelle = ID) · FK : référence</text>
+</svg>

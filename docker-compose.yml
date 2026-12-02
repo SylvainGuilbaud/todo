@@ -1,0 +1,54 @@
+services:
+  # The named volume is created root-owned; IRIS runs as irisowner (UID 51773)
+  iris-init-perms:
+    image: containers.intersystems.com/intersystems/iris-community:latest-cd
+    profiles: ["init"]   # never started by a plain `up`; run through ./up.sh (`run --rm` deletes it afterwards)
+    user: root
+    entrypoint: ["sh", "-c", "mkdir -p /iris/databases && chown -R 51773:51773 /iris"]
+    volumes:
+      - iris-data:/iris
+    networks: [todo-net]
+
+  iris:
+    image: containers.intersystems.com/intersystems/iris-community:latest-cd
+    container_name: todo-iris
+    hostname: iris-todo
+    stop_grace_period: 120s   # let IRIS shut down cleanly
+    command: ["--after", "/merge/start-jupyter.sh"]
+    environment:
+      - TZ=Europe/Paris   # heure locale du container (IRIS, Jupyter) ; les horodatages de collecte restent en UTC
+      - ISC_CPF_MERGE_FILE=/merge/iris-merge.cpf
+      - PYTHONPATH=/iris/python:/usr/irissys/mgr/python   # /iris/python (volume) : paquets pip persistants, dont intersystems_pyprod
+      - ISC_DATA_DIRECTORY=/iris/data   # instance data (config, databases, journals) persisted in the volume
+    volumes:
+      - ./iris-merge.cpf:/merge/iris-merge.cpf:ro
+      - ./src:/src:ro
+      - ./notebooks:/notebooks
+      - ./data:/data:ro        # jeux de données météo (scripts/fetch_meteo.sh)
+      - ./pyprod:/pyprod:ro    # composants de production écrits avec intersystems_pyprod
+      - ./jupyter/start.sh:/merge/start-jupyter.sh:ro
+      - iris-data:/iris
+    ports:
+      - "41972:1972"   # superserver
+      - "127.0.0.1:8889:8889"   # JupyterLab (kernels Embedded Python, dans le container)
+    networks: [todo-net]
+
+  webgateway:
+    image: containers.intersystems.com/intersystems/webgateway-nginx:latest-cd
+    container_name: todo-webgateway
+    depends_on: [iris]
+    ports:
+      - "8480:80"      # HTTP
+      - "8443:443"     # HTTPS (self-signed)
+    volumes:
+      - ./webgateway/nginx.conf:/opt/nginx/conf/nginx.conf:ro
+      - ./webgateway/iris-locations.conf:/opt/nginx/conf/iris-locations.conf:ro
+      - ./webgateway/certs:/opt/nginx/conf/certs:ro
+      - ./webgateway/CSP.ini:/opt/webgateway/bin/CSP.ini
+    networks: [todo-net]
+
+volumes:
+  iris-data:
+
+networks:
+  todo-net:

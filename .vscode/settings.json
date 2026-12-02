@@ -1,0 +1,25 @@
+{
+  "intersystems.servers": {
+    "todo": {
+      "webServer": {
+        "scheme": "http",
+        "host": "localhost",
+        "port": 8480,
+        "pathPrefix": ""
+      },
+      "username": "_SYSTEM",
+      "description": "IRIS community (docker compose todo) via nginx web gateway",
+      "superServer": {
+        "host": "localhost",
+        "port": 41972
+      }
+    }
+  },
+  "objectscript.conn": {
+    "server": "todo",
+    "ns": "TODO",
+    "active": true
+  },
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.envFile": "${workspaceFolder}/.env"
+}

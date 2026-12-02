@@ -1,0 +1,60 @@
+# Validation des API REST de l'instance IRIS (extension "REST Client" : humao.rest-client)
+# Lancer une requête : cliquer sur "Send Request" au-dessus de chacune.
+#
+# Mot de passe par défaut de _SYSTEM : SYS
+# HTTPS : certificat auto-signé -> désactiver la vérification, ou utiliser http.
+
+@host = localhost:8480
+@secureHost = localhost:8443
+@ns = TODO
+@auth = Basic _SYSTEM:SYS
+
+### 1. Atelier — version d'IRIS et fonctionnalités (attendu : 200)
+GET http://{{host}}/api/atelier/
+Authorization: {{auth}}
+
+### 2. Atelier — liste des classes du namespace TODO (attendu : 200)
+GET http://{{host}}/api/atelier/v1/{{ns}}/docnames/cls
+Authorization: {{auth}}
+
+### 3. Atelier — requête SQL (attendu : 200, result.content[0].ns = "TODO")
+POST http://{{host}}/api/atelier/v1/{{ns}}/action/query
+Authorization: {{auth}}
+Content-Type: application/json
+
+{
+  "query": "SELECT $NAMESPACE AS ns"
+}
+
+### 4. Atelier — requête SQL paramétrée (attendu : 200)
+POST http://{{host}}/api/atelier/v1/{{ns}}/action/query
+Authorization: {{auth}}
+Content-Type: application/json
+
+{
+  "query": "SELECT TOP ? Name FROM %Dictionary.ClassDefinition WHERE Name %STARTSWITH ? ORDER BY Name",
+  "parameters": [5, "Ens.Production"]
+}
+
+### 5. API de gestion — liste des applications REST (attendu : 200)
+GET http://{{host}}/api/mgmnt/
+Authorization: {{auth}}
+
+### 6. Métriques Prometheus (attendu : 200, format texte)
+GET http://{{host}}/api/monitor/metrics
+Authorization: {{auth}}
+
+### 7. Portail de gestion (attendu : 200)
+GET http://{{host}}/csp/sys/UtilHome.csp
+Authorization: {{auth}}
+
+### 8. Portail d'interopérabilité du namespace TODO (attendu : 200)
+GET http://{{host}}/csp/todo/EnsPortal.ProductionConfig.zen
+Authorization: {{auth}}
+
+### 9. Même appel en HTTPS (attendu : 200, certificat auto-signé)
+GET https://{{secureHost}}/api/atelier/
+Authorization: {{auth}}
+
+### 10. Sans identifiants (attendu : 401)
+GET http://{{host}}/api/atelier/

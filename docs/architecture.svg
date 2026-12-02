@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="720" viewBox="0 0 1560 720" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#2563eb"/></marker><marker id="ah-dash" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#9ca3af"/></marker><marker id="ah-red" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#dc2626"/></marker><marker id="ah-pink" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#db2777"/></marker></defs>
+<rect width="1560" height="720" fill="#f9fafb"/>
+<text x="145.0" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">Origine des données</text>
+<line x1="20" y1="40" x2="270" y2="40" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="505.0" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">Alimentation</text>
+<line x1="320" y1="40" x2="690" y2="40" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="885.0" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">Tables Meteo (IRIS SQL)</text>
+<line x1="760" y1="40" x2="1010" y2="40" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1295.0" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">Cubes Analytics</text>
+<line x1="1215" y1="40" x2="1375" y2="40" stroke="#d1d5db" stroke-width="1.5"/>
+<text x="1480.0" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#111827">Tableaux de bord</text>
+<line x1="1415" y1="40" x2="1545" y2="40" stroke="#d1d5db" stroke-width="1.5"/>
+<rect x="20" y="70" width="250" height="120" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="32" y="92" font-weight="700" font-size="14" fill="#111827">Open-Meteo (API)</text>
+<text x="32" y="113" font-size="12" fill="#374151">geocoding-api.open-meteo.com/v1/search</text>
+<text x="32" y="130" font-size="12" fill="#374151">api.open-meteo.com/v1/forecast</text>
+<text x="32" y="147" font-size="12" fill="#374151">prévisions des 100 plus grandes</text>
+<text x="32" y="164" font-size="12" fill="#374151">villes de France</text>
+<rect x="20" y="250" width="250" height="120" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="32" y="272" font-weight="700" font-size="14" fill="#111827">Météo-France (open data)</text>
+<text x="32" y="293" font-size="12" fill="#374151">data.gouv.fr : données climatologiques</text>
+<text x="32" y="310" font-size="12" fill="#374151">de base quotidiennes</text>
+<text x="32" y="327" font-size="12" fill="#374151">un fichier « latest » par département</text>
+<text x="32" y="344" font-size="12" fill="#374151">(75, 13, 69, 33, 59, 67)</text>
+<rect x="20" y="440" width="250" height="150" rx="9" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="32" y="462" font-weight="700" font-size="14" fill="#111827">Fichiers historiques (data/)</text>
+<text x="32" y="483" font-size="12" fill="#374151">Météo-France : historique des CSV</text>
+<text x="32" y="500" font-size="12" fill="#374151">NOAA GHCN-Daily (13 stations)</text>
+<text x="32" y="517" font-size="12" fill="#374151">NASA GISTEMP (anomalies mondiales)</text>
+<text x="32" y="534" font-size="12" fill="#374151">geo.api.gouv.fr : régions, départements,</text>
+<text x="32" y="551" font-size="12" fill="#374151">communes (population, centre)</text>
+<rect x="320" y="55" width="370" height="150" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+<text x="332" y="77" font-weight="700" font-size="14" fill="#111827">Production TodoMeteo — flux températures</text>
+<text x="332" y="98" font-size="12" fill="#374151">CityListAdapter → CityBS → CityWeatherBP</text>
+<text x="332" y="115" font-size="12" fill="#374151">   → GeocodingBO · ForecastBO · TemperatureStoreBO</text>
+<text x="332" y="132" font-size="12" fill="#374151">toutes les heures, au fil de l&#x27;eau</text>
+<text x="332" y="149" font-size="12" fill="#374151">pyprod (intersystems_pyprod), disjoncteur anti-429</text>
+<rect x="320" y="240" width="370" height="150" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+<text x="332" y="262" font-weight="700" font-size="14" fill="#111827">Production TodoMeteo — flux observations</text>
+<text x="332" y="283" font-size="12" fill="#374151">MeteoFranceAdapter → MeteoFranceBS → ObservationBP</text>
+<text x="332" y="300" font-size="12" fill="#374151">   → ObservationStoreBO</text>
+<text x="332" y="317" font-size="12" fill="#374151">chaque jour à 07:00, n&#x27;insère que les lignes absentes</text>
+<text x="332" y="334" font-size="12" fill="#374151">pyprod (intersystems_pyprod), idempotent</text>
+<rect x="320" y="440" width="370" height="150" rx="9" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="332" y="462" font-weight="700" font-size="14" fill="#111827">Chargement initial — notebook todo-load-meteo</text>
+<text x="332" y="483" font-size="12" fill="#374151">Embedded Python direct, sans connexion</text>
+<text x="332" y="500" font-size="12" fill="#374151">référentiels, stations, observations (6,4 M de lignes)</text>
+<text x="332" y="517" font-size="12" fill="#374151">historique des températures par ville</text>
+<text x="332" y="534" font-size="12" fill="#374151">une seule fois (INSERT %NOTRIGGER)</text>
+<line x1="270" y1="130" x2="320" y2="130" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ah)"/>
+<line x1="270" y1="315" x2="320" y2="315" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ah)"/>
+<line x1="270" y1="515" x2="320" y2="515" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-dash)"/>
+<rect x="760" y="55" width="250" height="100" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="772" y="77" font-weight="700" font-size="14" fill="#111827">Meteo.Temperature</text>
+<text x="772" y="98" font-size="12" fill="#374151">prévisions (FORECAST) et historique</text>
+<text x="772" y="115" font-size="12" fill="#374151">(OBSERVATION) par ville et par jour</text>
+<text x="772" y="132" font-size="12" fill="#374151">+ Meteo.City (géocodage)</text>
+<rect x="760" y="240" width="250" height="100" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="772" y="262" font-weight="700" font-size="14" fill="#111827">Meteo.Observation</text>
+<text x="772" y="283" font-size="12" fill="#374151">mesures quotidiennes par station</text>
+<text x="772" y="300" font-size="12" fill="#374151">+ Meteo.Station, Meteo.City créées</text>
+<text x="772" y="317" font-size="12" fill="#374151">au besoin</text>
+<rect x="760" y="400" width="250" height="190" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="772" y="422" font-weight="700" font-size="14" fill="#111827">Référentiels (liens par -&gt;)</text>
+<text x="772" y="443" font-size="12" fill="#374151">DataSource · Country · Region</text>
+<text x="772" y="460" font-size="12" fill="#374151">Department · Station · City</text>
+<text x="772" y="477" font-size="12" fill="#374151"></text>
+<text x="772" y="494" font-size="12" fill="#374151">les faits ne portent que la référence</text>
+<text x="772" y="511" font-size="12" fill="#374151">et les mesures : pas de jointure,</text>
+<text x="772" y="528" font-size="12" fill="#374151">SELECT Station-&gt;City-&gt;Name …</text>
+<line x1="690" y1="130" x2="760" y2="105" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ah)"/>
+<line x1="690" y1="315" x2="760" y2="290" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ah)"/>
+<line x1="690" y1="515" x2="760" y2="495" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-dash)"/>
+<line x1="690" y1="480" x2="760" y2="330" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-dash)"/>
+<rect x="1032" y="60" width="161" height="290" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="1112.5" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">Temps réel</text>
+<text x="1112.5" y="108" text-anchor="middle" font-size="11.5" fill="#7f1d1d">triggers SQL</text>
+<text x="1112.5" y="126" text-anchor="middle" font-size="11.5" fill="#7f1d1d">INSERT / UPDATE</text>
+<text x="1112.5" y="144" text-anchor="middle" font-size="11.5" fill="#7f1d1d">/ DELETE</text>
+<text x="1112.5" y="162" text-anchor="middle" font-size="11.5" fill="#7f1d1d"></text>
+<text x="1112.5" y="180" text-anchor="middle" font-size="11.5" fill="#7f1d1d">Meteo.CubeSync</text>
+<text x="1112.5" y="198" text-anchor="middle" font-size="11.5" fill="#7f1d1d">%ProcessFact</text>
+<text x="1112.5" y="216" text-anchor="middle" font-size="11.5" fill="#7f1d1d">%DeleteFact</text>
+<text x="1112.5" y="234" text-anchor="middle" font-size="11.5" fill="#7f1d1d">+ purge du cache</text>
+<line x1="1010" y1="105" x2="1032" y2="105" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ah-red)"/>
+<line x1="1010" y1="290" x2="1032" y2="290" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ah-red)"/>
+<rect x="1215" y="55" width="160" height="100" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="1227" y="77" font-weight="700" font-size="14" fill="#111827">MeteoTemperature</text>
+<text x="1227" y="98" font-size="12" fill="#374151">2,6 M de faits</text>
+<text x="1227" y="115" font-size="12" fill="#374151">origine, date, collecte,</text>
+<text x="1227" y="132" font-size="12" fill="#374151">géographie</text>
+<rect x="1215" y="240" width="160" height="100" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="1227" y="262" font-weight="700" font-size="14" fill="#111827">MeteoObservation</text>
+<text x="1227" y="283" font-size="12" fill="#374151">6,4 M de faits</text>
+<text x="1227" y="300" font-size="12" fill="#374151">date, mois, source,</text>
+<text x="1227" y="317" font-size="12" fill="#374151">géographie</text>
+<line x1="1193" y1="105" x2="1215" y2="105" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ah-red)"/>
+<line x1="1193" y1="290" x2="1215" y2="290" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ah-red)"/>
+<path d="M 1010 560 L 1295.0 560 L 1295.0 345" fill="none" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-dash)"/>
+<text x="1152.5" y="552" text-anchor="middle" font-size="11" fill="#6b7280" font-weight="600">%BuildCube (après un chargement massif)</text>
+<rect x="1415" y="55" width="130" height="285" rx="9" fill="#fdf2f8" stroke="#db2777" stroke-width="1.6"/>
+<text x="1427" y="77" font-weight="700" font-size="14" fill="#111827">IRIS BI / DSW</text>
+<text x="1427" y="98" font-size="12" fill="#374151">Meteo/Villes</text>
+<text x="1427" y="115" font-size="12" fill="#374151">Meteo/Previsions</text>
+<text x="1427" y="132" font-size="12" fill="#374151"></text>
+<text x="1427" y="149" font-size="12" fill="#374151">Meteo/Pays</text>
+<text x="1427" y="166" font-size="12" fill="#374151">Meteo/PaysCarte</text>
+<text x="1427" y="183" font-size="12" fill="#374151">Meteo/Villes-</text>
+<text x="1427" y="200" font-size="12" fill="#374151">   Observations</text>
+<text x="1427" y="217" font-size="12" fill="#374151"></text>
+<text x="1427" y="234" font-size="12" fill="#374151">Analyseur, portail</text>
+<text x="1427" y="251" font-size="12" fill="#374151">utilisateur, DSW</text>
+<line x1="1375" y1="105" x2="1415" y2="105" stroke="#db2777" stroke-width="2.2" marker-end="url(#ah-pink)"/>
+<line x1="1375" y1="290" x2="1415" y2="290" stroke="#db2777" stroke-width="2.2" marker-end="url(#ah-pink)"/>
+<line x1="20" y1="650" x2="75" y2="650" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ah)"/>
+<text x="85" y="654" font-size="12" fill="#374151">flux au fil de l'eau</text>
+<line x1="260" y1="650" x2="315" y2="650" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ah-red)"/>
+<text x="325" y="654" font-size="12" fill="#374151">mise à jour du cube en temps réel (à chaque écriture)</text>
+<line x1="640" y1="650" x2="695" y2="650" stroke="#9ca3af" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-dash)"/>
+<text x="705" y="654" font-size="12" fill="#374151">chargement initial / ponctuel</text>
+<text x="20" y="690" font-size="12" fill="#6b7280">Diagramme généré par scripts/gen_architecture_svg.py</text>
+</svg>

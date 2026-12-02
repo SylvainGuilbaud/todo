@@ -1,0 +1,6 @@
+# Environnement des notebooks. Python 3.12 requis : le driver irispython plante à l'import avec 3.14.
+ipykernel
+intersystems-irispython
+sqlalchemy-iris
+pandas
+jinja2
