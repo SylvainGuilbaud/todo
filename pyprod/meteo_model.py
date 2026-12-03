@@ -71,6 +71,51 @@ def ensure_country(code, name):
         iris.sql.exec("INSERT INTO Meteo.Country (CountryCode, Name) VALUES (?, ?)", code, name)
 
 
+_COUNTRY_ALIASES = {      # nom du flux -> autres libellés possibles dans Meteo.Country (catalogue GHCN / ISO)
+    "czechia": ["czech republic"], "turkiye": ["turkey"], "south korea": ["korea, south"],
+    "united states": ["united states of america"], "united kingdom": ["united kingdom of great britain and northern ireland"],
+}
+
+
+def _norm(text):
+    import unicodedata
+    return unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().strip().lower()
+
+
+def resolve_country(code, name):
+    """Code réel d'un pays dans Meteo.Country. Le catalogue est codé en FIPS (GHCN : AU = Autriche, ES = Salvador, GB = Gabon...), pas en
+    ISO : un code ISO ne doit donc être utilisé que s'il désigne bien ce pays. Ordre : ``code`` s'il porte ce nom ; sinon le pays de même nom
+    (ou d'un alias) ; sinon ``code`` créé s'il est libre."""
+    wanted = {_norm(name), *_COUNTRY_ALIASES.get(_norm(name), [])}
+    rows = list(iris.sql.exec("SELECT CountryCode, Name FROM Meteo.Country"))
+    by_code = {c: n for c, n in rows}
+    if code in by_code and _norm(by_code[code]) in wanted:
+        return code
+    matches = sorted(c for c, n in rows if _norm(n) in wanted)
+    if matches:
+        return matches[0]
+    if code in by_code:
+        raise RuntimeError(f"Code pays {code} déjà pris par {by_code[code]} : impossible d'y créer {name}")
+    iris.sql.exec("INSERT INTO Meteo.Country (CountryCode, Name) VALUES (?, ?)", code, name)
+    return code
+
+
+def ensure_area(region_code, department_code, name, country_code):
+    """Région et département « pays » (Meteo.City exige un département) : créés s'ils manquent, rattachés au pays ``country_code``."""
+    if not exists("Meteo.Department", "DepartmentCode", department_code):
+        if not exists("Meteo.Region", "RegionCode", region_code):
+            iris.sql.exec("INSERT INTO Meteo.Region (RegionCode, Name, Country) VALUES (?, ?, ?)", region_code, name, country_code)
+        iris.sql.exec("INSERT INTO Meteo.Department (DepartmentCode, Name, Region) VALUES (?, ?, ?)", department_code, name, region_code)
+
+
+def ensure_city(code, name, department, latitude, longitude, elevation="", timezone=""):
+    """Ville du référentiel, créée si elle manque ; renvoie son code."""
+    if not exists("Meteo.City", "CityCode", code):
+        iris.sql.exec("INSERT INTO Meteo.City (CityCode, Name, Department, Latitude, Longitude, Elevation, Timezone) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                      code, name, department, latitude, longitude, elevation, timezone)
+    return code
+
+
 def load_french_administrative_areas():
     """Charge les régions et départements français (geo.api.gouv.fr) s'ils sont absents ; renvoie le nombre ajouté.
 

@@ -41,6 +41,9 @@ def _level(tag, spec, text="", head=None, order=None, key="", value="", directio
 
 
 def members(level):
+    """Tous les membres d'un niveau géographique, sans le membre « Non renseigné » (lieu sans pays ni ville : département sans région...)."""
+    if level in (PAYS, VILLE):
+        return f"EXCEPT({level}.Members,{level}.&[Non renseigné])"
     return f"{level}.Members"
 
 

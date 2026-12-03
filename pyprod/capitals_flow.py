@@ -144,19 +144,14 @@ def _ensure_reference(spec, iso, record):
     import meteo_model
     capital, country = spec.capitals[iso][0], spec.capitals[iso][1]
     city_code, department, station = spec.city_code(iso), spec.department(iso), spec.station_id(iso)
-    meteo_model.ensure_country(iso, country)
-    if not meteo_model.exists("Meteo.Region", "RegionCode", iso) and not meteo_model.exists("Meteo.Department", "DepartmentCode", department):
-        iris.sql.exec("INSERT INTO Meteo.Region (RegionCode, Name, Country) VALUES (?, ?, ?)", iso, country, iso)
-    if not meteo_model.exists("Meteo.Department", "DepartmentCode", department):
-        iris.sql.exec("INSERT INTO Meteo.Department (DepartmentCode, Name, Region) VALUES (?, ?, ?)", department, country, iso)
-    if not meteo_model.exists("Meteo.City", "CityCode", city_code):
-        iris.sql.exec("INSERT INTO Meteo.City (CityCode, Name, Department, Latitude, Longitude, Elevation, Timezone) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                      city_code, capital, department, num(record["latitude"]), num(record["longitude"]),
-                      num(record["elevation"]), record["timezone"] or "")
+    country_code = meteo_model.resolve_country(iso, country)    # Meteo.Country est codé en FIPS (AU = Autriche) : on résout par le nom
+    meteo_model.ensure_area(iso, department, country, country_code)
+    meteo_model.ensure_city(city_code, capital, department, num(record["latitude"]), num(record["longitude"]),
+                            num(record["elevation"]), record["timezone"] or "")
     if not meteo_model.exists("Meteo.Station", "StationId", station):
         iris.sql.exec("INSERT INTO Meteo.Station (StationId, Source, Name, Country, Department, Latitude, Longitude, Elevation, City) "
                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                      station, spec.source_code, f"{capital} (Open-Meteo)", iso, department,
+                      station, spec.source_code, f"{capital} (Open-Meteo)", country_code, department,
                       num(record["latitude"]), num(record["longitude"]), num(record["elevation"]), city_code)
     return city_code, station
 

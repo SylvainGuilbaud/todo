@@ -205,16 +205,20 @@ def store_rows(spec, rows, log):
     import meteo_model          # schéma SQL partagé (pyprod/meteo_model.py)
     meteo_model.require_model()
     meteo_model.seed_data_sources()
-    meteo_model.ensure_country(spec.code, spec.name)
+    country_code = meteo_model.resolve_country(spec.code, spec.name)    # Meteo.Country est codé en FIPS : on résout par le nom
     inserted = skipped = new_stations = 0
     insert_station = iris.sql.prepare(
-        "INSERT INTO Meteo.Station (StationId, Source, Name, Country, Latitude, Longitude, Elevation) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        "INSERT INTO Meteo.Station (StationId, Source, Name, Country, Latitude, Longitude, Elevation, City) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
     insert_observation = iris.sql.prepare(
         "INSERT INTO Meteo.Observation (Station, ObsDate, PrecipMm, TempMin, TempMax, TempAvg, WindAvg) "
         "VALUES (?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?, ?, ?)")
     for station, name, lat, lon, alt, date, precip, tmin, tmax, tavg, wind in rows or []:
         if not meteo_model.exists("Meteo.Station", "StationId", station):
-            insert_station.execute(station, spec.source_code, f"{name} ({spec.source_label})", spec.code, num(lat), num(lon), num(alt))
+            # Toute station a une ville : région / département « pays » (code du flux) puis ville de la grille
+            meteo_model.ensure_area(spec.code, spec.code, spec.name, country_code)
+            city = station.split("_", 1)[-1]
+            meteo_model.ensure_city(city, name, spec.code, num(lat), num(lon), num(alt))
+            insert_station.execute(station, spec.source_code, f"{name} ({spec.source_label})", country_code, num(lat), num(lon), num(alt), city)
             new_stations += 1
         if list(iris.sql.exec("SELECT 1 FROM Meteo.Observation WHERE Station = ? AND ObsDate = TO_DATE(?, 'YYYY-MM-DD')", station, date)):
             skipped += 1
