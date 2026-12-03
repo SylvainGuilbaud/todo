@@ -1,13 +1,14 @@
 """Définition de la production « TodoMeteo.MeteoProduction » (intersystems_pyprod) : éléments, cadences, fenêtres horaires et cibles.
 
 Ce fichier ne contient AUCUNE classe d'hôte : les services, processus et opérations sont dans pyprod/TodoMeteo.py (flux températures
-Open-Meteo et observations Météo-France) et pyprod/TodoIndia.py (observations indiennes NASA POWER). Une seule production pouvant tourner
-par namespace, les trois flux sont déclarés ici ; les noms d'éléments viennent de pyprod/meteo_names.py.
+Open-Meteo et observations Météo-France) et pyprod/Todo<Pays>.py (un fichier généré par pays de pyprod/countries.py, logique dans
+pyprod/country_flow.py). Une seule production pouvant tourner par namespace, tous les flux sont déclarés ici ; les noms d'éléments viennent de pyprod/meteo_names.py.
 
 Pour changer un réglage : modifier ``MeteoConfig``, puis ``scripts/pyprod-load.sh`` et ``scripts/pyprod-director.sh update``.
-Ordre de chargement (scripts/pyprod-load.sh) : TodoIndia.py, TodoMeteo.py, puis ce fichier (la production référence les classes des deux autres).
+Ordre de chargement (scripts/pyprod-load.sh) : fichiers pays, TodoMeteo.py, puis ce fichier (la production référence leurs classes).
 """
-from meteo_names import BS_CITIES, BP_WEATHER, BO_GEOCODING, BO_FORECAST, BO_STORE, BS_MF, BP_OBS, BO_OBS, BS_IN, BP_IN, BO_IN
+from meteo_names import BS_CITIES, BP_WEATHER, BO_GEOCODING, BO_FORECAST, BO_STORE, BS_MF, BP_OBS, BO_OBS
+from countries import COUNTRIES
 
 from intersystems_pyprod import (
     OperationItem,
@@ -41,12 +42,8 @@ class MeteoConfig:
     MF_DEPARTMENTS = "75,13,69,33,59,67,06,44"
     MF_SCHEDULE = "START:*-*-*T07:00:00,STOP:*-*-*T07:30:00"
 
-    # Flux 3 : observations indiennes NASA POWER -> Meteo.Observation (classes dans pyprod/TodoIndia.py, package TodoIndia ; une seule
-    # production par namespace : ses éléments sont donc déclarés ici). Noms et réglages : voir IndiaConfig dans TodoIndia.py.
-    IN_BS, IN_BP, IN_BO = BS_IN, BP_IN, BO_IN
-    IN_CALL_INTERVAL_SECONDS = 3600
-    IN_SCHEDULE = "START:*-*-*T08:00:00,STOP:*-*-*T08:30:00"        # une exécution par jour, fenêtre 08:00-08:30 (heure du container)
-    IN_CITIES = "DEL,BOM,CCU,BLR,MAA,HYD,AMD,PNQ,JAI,LKO,NAG,PAT"
+    # Flux pays : un jeu BS / BP / BO par entrée de COUNTRIES (pyprod/countries.py) ; fenêtre horaire et villes propres à chaque pays
+    COUNTRIES = COUNTRIES
 
     @classmethod
     def services(cls):
@@ -64,13 +61,15 @@ class MeteoConfig:
                 schedule=cls.MF_SCHEDULE,
                 comment="Observations quotidiennes Météo-France -> Meteo.Observation (complète les fichiers chargés au départ)",
             ),
+        ] + [
             ServiceItem(
-                cls.IN_BS, cls.IN_BS,
-                host_settings={"TargetConfigNames": cls.IN_BP},
-                adapter_settings={"CallInterval": cls.IN_CALL_INTERVAL_SECONDS, "cities": cls.IN_CITIES},
-                schedule=cls.IN_SCHEDULE,
-                comment="Observations quotidiennes de 12 grandes villes indiennes (NASA POWER) -> Meteo.Observation",
-            ),
+                c.bs, c.bs,
+                host_settings={"TargetConfigNames": c.bp},
+                adapter_settings={"CallInterval": c.call_interval, "cities": c.default_cities},
+                schedule=c.schedule,
+                comment=c.description or f"Observations quotidiennes {c.name} ({c.source_label}) -> Meteo.Observation",
+            )
+            for c in cls.COUNTRIES.values()
         ]
 
     @classmethod
@@ -87,11 +86,9 @@ class MeteoConfig:
                 host_settings={"StoreTarget": BO_OBS, "TargetConfigNames": BO_OBS},
                 pool_size=0,
             ),
-            ProcessItem(
-                cls.IN_BP, cls.IN_BP,
-                host_settings={"StoreTarget": cls.IN_BO, "TargetConfigNames": cls.IN_BO},
-                pool_size=0,
-            ),
+        ] + [
+            ProcessItem(c.bp, c.bp, host_settings={"StoreTarget": c.bo, "TargetConfigNames": c.bo}, pool_size=0)
+            for c in cls.COUNTRIES.values()
         ]
 
     @classmethod
@@ -106,7 +103,9 @@ class MeteoConfig:
             OperationItem("TodoMeteo.TemperatureStoreBO", "TodoMeteo.TemperatureStoreBO", pool_size=1,
                           comment="Écrit dans les tables SQL Meteo.City et Meteo.Temperature"),
             OperationItem(BO_OBS, BO_OBS, pool_size=1, comment="Écrit dans les tables SQL Meteo.Observation et Meteo.Station"),
-            OperationItem(cls.IN_BO, cls.IN_BO, pool_size=1, comment="Écrit les observations indiennes dans Meteo.Observation et Meteo.Station"),
+        ] + [
+            OperationItem(c.bo, c.bo, pool_size=1, comment=f"Écrit les observations {c.name} dans Meteo.Observation et Meteo.Station")
+            for c in cls.COUNTRIES.values()
         ]
 
 

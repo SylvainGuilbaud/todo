@@ -190,7 +190,7 @@ Portail %UnitTest : http://localhost:8480/csp/sys/%25UnitTest.Portal.Home.cls?$N
 ## Production `TodoMeteo` (`pyprod/TodoMeteo.py`)
 
 Écrite exclusivement avec `intersystems_pyprod`. Trois flux ; la **définition de la production** (éléments, cadences, fenêtres, cibles : classe `MeteoConfig` et `MeteoProduction`) est dans un fichier dédié, `pyprod/TodoProduction.py` ;
-les classes d'hôtes sont dans `pyprod/TodoMeteo.py` (températures, observations Météo-France) et `pyprod/TodoIndia.py` (observations indiennes, package `TodoIndia`) ; les noms d'éléments
+les classes d'hôtes sont dans `pyprod/TodoMeteo.py` (températures, observations Météo-France) et `pyprod/Todo<Pays>.py` (un fichier généré par pays, ex. `TodoIndia.py`, logique commune dans `pyprod/country_flow.py`, pays déclarés dans `pyprod/countries.py`) ; les noms d'éléments
 communs sont dans `pyprod/meteo_names.py` :
 
 | Flux | Chaîne | Cadence | Destination |
@@ -209,7 +209,8 @@ communs sont dans `pyprod/meteo_names.py` :
   le lendemain de la dernière observation connue (60 jours au premier chargement), uniquement les jours publiés (NASA publie avec 2 à 3 jours de retard) ;
   les stations sont virtuelles (`NASAPOWER_<code>`, point de grille de la source). Précipitations, températures min / max / moyenne et vent alimentent `Meteo.Observation` ;
   chaque réponse brute est archivée dans `data/india/archive/<AAAA-MM-JJ>/`. Une seule production pouvant tourner par namespace, les éléments du flux sont déclarés dans
-  `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), leurs classes sont dans `TodoIndia.py` ; `scripts/pyprod-load.sh` charge les trois fichiers (hôtes d'abord, production en dernier).
+  `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), leurs classes sont dans les fichiers pays ; `scripts/pyprod-load.sh` charge les fichiers pays et `TodoMeteo.py` (hôtes d'abord, production en dernier).
+  **Ajouter un pays** : déclarer une `CountrySpec` dans `pyprod/countries.py`, lancer `python3 scripts/new-country.py <CODE>`, puis `scripts/pyprod-load.sh` et `scripts/pyprod-director.sh update`.
   Les réglages d'adaptateur y portent le nom IRIS de la propriété, en minuscules (`departments`, `cities`) : un nom inexact est ignoré, avec un avertissement au chargement.
 - Les départements suivis sont le paramètre `departments` de l'adaptateur (par défaut `75,13,69,33,59,67,06,44` : les six départements des fichiers chargés au départ, plus les Alpes-Maritimes et la Loire-Atlantique).
 - Les liens BS → BP → BO s'affichent dans la page « Production Configuration » : `scripts/pyprod-load.sh` ajoute à chaque hôte

@@ -190,7 +190,7 @@ The scenario refuses to start if the data model is not healthy at the beginning.
 ## `TodoMeteo` production (`pyprod/TodoMeteo.py`)
 
 Written exclusively with `intersystems_pyprod`. Three flows; the **production definition** (items, schedules, windows, targets: classes `MeteoConfig` and `MeteoProduction`) is in a dedicated file, `pyprod/TodoProduction.py`;
-the host classes are in `pyprod/TodoMeteo.py` (temperatures, Météo-France observations) and `pyprod/TodoIndia.py` (Indian observations, package `TodoIndia`); the shared
+the host classes are in `pyprod/TodoMeteo.py` (temperatures, Météo-France observations) and `pyprod/Todo<Country>.py` (one generated file per country, e.g. `TodoIndia.py`; shared logic in `pyprod/country_flow.py`, countries declared in `pyprod/countries.py`); the shared
 item names are in `pyprod/meteo_names.py`:
 
 | Flow | Chain | Schedule | Destination |
@@ -209,7 +209,8 @@ item names are in `pyprod/meteo_names.py`:
   the day after the last known observation (60 days on the first load), published days only (NASA publishes with a 2 to 3 day delay);
   stations are virtual (`NASAPOWER_<code>`, a grid point of the source). Precipitation, min / max / average temperatures and wind feed `Meteo.Observation`;
   each raw response is archived in `data/india/archive/<YYYY-MM-DD>/`. Since only one production can run per namespace, the flow's items are declared in
-  `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), their classes are in `TodoIndia.py`; `scripts/pyprod-load.sh` loads the three files (hosts first, production last).
+  `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), their classes are in the country files; `scripts/pyprod-load.sh` loads the country files and `TodoMeteo.py` (hosts first, production last).
+  **Adding a country**: declare a `CountrySpec` in `pyprod/countries.py`, run `python3 scripts/new-country.py <CODE>`, then `scripts/pyprod-load.sh` and `scripts/pyprod-director.sh update`.
   Adapter settings there use the IRIS name of the property, in lowercase (`departments`, `cities`): an inexact name is ignored, with a warning at load time.
 - The tracked départements are the adapter's `departments` parameter (default `75,13,69,33,59,67,06,44`: the six départements of the initially loaded files, plus Alpes-Maritimes and Loire-Atlantique).
 - The BS → BP → BO links are displayed in the "Production Configuration" page: `scripts/pyprod-load.sh` adds to each host
