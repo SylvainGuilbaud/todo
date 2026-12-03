@@ -1,5 +1,7 @@
 # todo — IRIS Community + Web Gateway nginx
 
+*English version: [README-en.md](README-en.md).*
+
 Environnement de travail IRIS (namespace `TODO`) avec Interoperability et Analytics, une web gateway nginx,
 des notebooks Python (Embedded Python) et une production d'interopérabilité écrite avec `intersystems_pyprod`.
 
@@ -15,11 +17,11 @@ Le même chemin en détail (flux, tables, mécanisme temps réel, chargement ini
 
 *Diagramme généré par `python3 scripts/gen_architecture_svg.py`.*
 
-- **Origine des données** : deux sources ouvertes alimentent la base en continu — **Open-Meteo** (prévisions des 100 plus grandes villes de France)
-  et **Météo-France** (observations quotidiennes par station, data.gouv.fr). L'historique (CSV Météo-France, NOAA GHCN-Daily, NASA GISTEMP) et les
+- **Origine des données** : trois sources ouvertes alimentent la base en continu — **Open-Meteo** (prévisions des 100 plus grandes villes de France),
+  **Météo-France** (observations quotidiennes par station, data.gouv.fr) et **NASA POWER** (observations quotidiennes de 12 grandes villes indiennes). L'historique (CSV Météo-France, NOAA GHCN-Daily, NASA GISTEMP) et les
   référentiels administratifs (geo.api.gouv.fr) sont chargés une seule fois par le notebook `todo-load-meteo`.
-- **Flux d'interopérabilité au fil de l'eau** : la production `TodoMeteo` (écrite avec `intersystems_pyprod`) contient deux flux. Les **températures**
-  sont collectées **toutes les heures**, les **observations** **chaque jour à 07:00** ; chacun écrit directement dans les tables `Meteo.*` (hors messages).
+- **Flux d'interopérabilité au fil de l'eau** : la production `TodoMeteo` (écrite avec `intersystems_pyprod`) contient trois flux. Les **températures**
+  sont collectées **toutes les heures**, les **observations** **chaque jour** (France à 07:00, India à 08:00) ; chacun écrit directement dans les tables `Meteo.*` (hors messages).
 - **Temps réel** : à chaque INSERT, UPDATE ou DELETE sur `Meteo.Temperature` et `Meteo.Observation`, un trigger met à jour **le fait correspondant du cube**
   (`Meteo.CubeSync`). Aucune synchronisation planifiée, aucune reconstruction : une donnée écrite par un flux est visible dans les cubes, donc dans les
   tableaux de bord, immédiatement. Le notebook `todo-cubes-temps-reel` en fait la démonstration.
@@ -83,6 +85,9 @@ Sur un volume existant, `CreateEvent` n'est pas rejoué : les six événements o
 | `todo-embedded-direct` | JupyterLab du container | `import iris` sans connexion |
 | `todo-index-selectivity` | JupyterLab du container | sélectivité des propriétés et recommandation des index bitmap, temps de requêtes |
 | `todo-cubes-temps-reel` | JupyterLab du container | prouve la mise à jour en temps réel des cubes : insère des données aberrantes sur Paris, les constate dans les cubes (graphiques), puis les supprime et vérifie le retour à la normale |
+| `todo-tests-unitaires` | JupyterLab du container | joue un scénario de tests unitaires : provoque 9 types d'erreurs (structure et données), constate leur détection, puis restaure et vérifie le retour au vert |
+| `todo-unittest-portail` | JupyterLab du container | lance le même scénario comme **vrai test %UnitTest** (`Meteo.Test.Scenario`) : résultats dans le portail %UnitTest d'IRIS et traces des erreurs détectées (tableau, graphique, journal d'un scénario) |
+| `todo-donnees-graphiques` | JupyterLab du container (pandas + matplotlib) | graphiques des observations (par source, pays, saison, précipitations, vent, Paris au quotidien, India) et des températures (calendrier thermique, prévisions, prévu / observé) |
 | `todo-load-meteo` | JupyterLab du container | charge les CSV météo de `data/` dans le modèle `Meteo` (référentiels + `Observation`) |
 
 Kernel du container : *Existing Jupyter Server…* → `http://localhost:8889/?token=todo` (le venv du container contient JupyterLab, pandas et matplotlib).
@@ -156,18 +161,57 @@ scripts/build-cubes.sh               # construction complète des deux cubes (Me
   Le notebook `todo-cubes-temps-reel` le démontre (données aberrantes sur Paris, constat dans les cubes, suppression, retour à la normale).
 - Les chargements massifs (notebook `todo-load-meteo`) utilisent `%NOTRIGGER` : reconstruire ensuite les cubes avec `scripts/build-cubes.sh`.
 
+## Tests unitaires du data model (`src/Meteo/Test/`)
+
+Deux suites `%UnitTest` valident le modèle **toutes les heures** (tâche planifiée « Meteo - tests unitaires du data model ») et **à la demande** :
+
+| Suite | Contrôles |
+|---|---|
+| `Meteo.Test.Structure` | classes compilées ; colonnes, types, longueurs et nullabilité ; clés primaires, d'unicité et étrangères ; chaque propriété de type référence protégée par une clé étrangère ; index (type) ; triggers (cubes temps réel, audit) ; cubes ; événements d'audit actifs ; chaque élément de la production a sa classe compilée (service, processus ou opération) |
+| `Meteo.Test.Data` | aucune ligne orpheline ; clés naturelles = identifiants ; domaines de valeurs (températures, précipitations, vent, coordonnées, altitudes, population, dates) ; TempMin ≤ TempMax ; moyenne cohérente ; horodatages ; cubes = tables (nombre de faits) ; aucune erreur consignée par les triggers |
+
+```sh
+scripts/run-tests.sh [structure|data|scenario|all]   # à la demande ; code de sortie 1 si un test échoue
+scripts/install-tests.sh                    # (ré)installe la tâche planifiée horaire (une seule fois sur un volume neuf)
+```
+
+Chaque exécution (≈ 3 s) est consignée dans `^TodoMeteo.TestRun` (JSON : assertions, échecs, détail) ; un échec de la tâche horaire écrit un avertissement dans `messages.log`.
+Deux anomalies connues de la source NOAA (stations dont min > max, ex. USW00094728) sont tolérées explicitement (tolérance de 10 lignes), de même que quelques moyennes
+de stations différentes dans `Meteo.Temperature`. Le notebook `todo-tests-unitaires` joue un scénario complet depuis Python : erreurs provoquées, détection, restauration.
+
+**Scénario %UnitTest** : `Meteo.Test.Scenario` (`scripts/run-tests.sh scenario`, ≈ 20 s, jamais lancé par la tâche horaire) provoque 9 erreurs — structure : colonne ajoutée, type
+modifié, clé étrangère supprimée, unicité supprimée, trigger supprimé ; données : valeurs aberrantes, référentiel invalide, ligne orpheline avec cube désynchronisé, erreur de synchro
+consignée —, vérifie que les suites les détectent, restaure et vérifie le retour au vert. Chaque défaut détecté est tracé (`$$$LogMessage`), et **chaque exécution interne d'une suite est conservée dans le portail %UnitTest** sous un libellé explicite :
+`SCENARIO A3 - erreur provoquée, suite structure (échecs attendus)` y apparaît **en échec (rouge)** avec les assertions qui ont détecté l'erreur, suivie de
+`SCENARIO A3 - après restauration, suite structure (vert)` ; l'instance `SCENARIO complet` est verte quand toutes les détections ont eu lieu.
+Le scénario refuse de démarrer si le data model n'est pas sain au départ. Le bouton *Delete* du portail purge les exécutions devenues inutiles.
+Portail %UnitTest : http://localhost:8480/csp/sys/%25UnitTest.Portal.Home.cls?$NAMESPACE=TODO (le notebook `todo-unittest-portail` liste les exécutions et trace les défauts détectés).
+
 ## Production `TodoMeteo` (`pyprod/TodoMeteo.py`)
 
-Écrite exclusivement avec `intersystems_pyprod`. Deux flux :
+Écrite exclusivement avec `intersystems_pyprod`. Trois flux ; la **définition de la production** (éléments, cadences, fenêtres, cibles : classe `MeteoConfig` et `MeteoProduction`) est dans un fichier dédié, `pyprod/TodoProduction.py` ;
+les classes d'hôtes sont dans `pyprod/TodoMeteo.py` (températures, observations Météo-France) et `pyprod/TodoIndia.py` (observations indiennes, package `TodoIndia`) ; les noms d'éléments
+communs sont dans `pyprod/meteo_names.py` :
 
 | Flux | Chaîne | Cadence | Destination |
 |---|---|---|---|
 | **Températures** (Open-Meteo) | `CityListAdapter` → `CityBS` → `CityWeatherBP` → `GeocodingBO` / `ForecastBO` / `TemperatureStoreBO` | toutes les heures | `Meteo.City`, `Meteo.Temperature` (`FORECAST`) |
 | **Observations** (Météo-France) | `MeteoFranceAdapter` → `MeteoFranceBS` → `ObservationBP` → `ObservationStoreBO` | chaque jour à 07:00 (fenêtre 07:00-07:30, heure du container) | `Meteo.Observation`, `Meteo.Station`, `Meteo.City` |
+| **Observations India** (NASA POWER) | `IndiaAdapter` → `IndiaBS` → `IndiaBP` → `IndiaStoreBO` (`pyprod/TodoIndia.py`) | chaque jour à 08:00 (fenêtre 08:00-08:30) | `Meteo.Observation`, `Meteo.Station` (source `NASAPOWER`, pays `IN`) |
 
 - Le flux quotidien télécharge le fichier « latest » de chaque département (data.gouv.fr), ne retient que les observations absentes de
   `Meteo.Observation` et les insère ; les nouveaux postes créent leur station et leur ville. Il est idempotent et rattrape les jours manqués.
-- Les départements suivis sont le paramètre `Departments` de l'adaptateur (par défaut `75,13,69,33,59,67`, comme les fichiers chargés au départ).
+- **Archivage** : chaque fichier Météo-France téléchargé est conservé tel quel dans `data/france/archive/<AAAA-MM-JJ>/<fichier>_<HHMMSS>.csv.gz`
+  (paramètre `archive_dir` de l'adaptateur ; vide : pas d'archivage), de sorte que toutes les données sources insérées dans `Meteo.Observation` restent
+  rejouables. Le dossier `./data` est monté en lecture-écriture dans le container (non versionné).
+- **Flux India** : même schéma que le flux Météo-France, avec l'API quotidienne ouverte **NASA POWER** (domaine public, sans clé) pour 12 grandes villes indiennes
+  (Delhi, Mumbai, Kolkata, Bengaluru, Chennai, Hyderabad, Ahmedabad, Pune, Jaipur, Lucknow, Nagpur, Patna ; paramètre `cities`). Pour chaque ville, une requête depuis
+  le lendemain de la dernière observation connue (60 jours au premier chargement), uniquement les jours publiés (NASA publie avec 2 à 3 jours de retard) ;
+  les stations sont virtuelles (`NASAPOWER_<code>`, point de grille de la source). Précipitations, températures min / max / moyenne et vent alimentent `Meteo.Observation` ;
+  chaque réponse brute est archivée dans `data/india/archive/<AAAA-MM-JJ>/`. Une seule production pouvant tourner par namespace, les éléments du flux sont déclarés dans
+  `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), leurs classes sont dans `TodoIndia.py` ; `scripts/pyprod-load.sh` charge les trois fichiers (hôtes d'abord, production en dernier).
+  Les réglages d'adaptateur y portent le nom IRIS de la propriété, en minuscules (`departments`, `cities`) : un nom inexact est ignoré, avec un avertissement au chargement.
+- Les départements suivis sont le paramètre `departments` de l'adaptateur (par défaut `75,13,69,33,59,67,06,44` : les six départements des fichiers chargés au départ, plus les Alpes-Maritimes et la Loire-Atlantique).
 - Les liens BS → BP → BO s'affichent dans la page « Production Configuration » : `scripts/pyprod-load.sh` ajoute à chaque hôte
   la méthode `OnGetConnections` (`src/Todo/Prod/Connections.cls`), absente des classes générées par pyprod.
 - Open-Meteo (offre gratuite) limite les appels par jour. Une collecte consomme environ 100 appels de prévision (le géocodage n'est fait
@@ -175,7 +219,8 @@ scripts/build-cubes.sh               # construction complète des deux cubes (Me
   suspend les appels jusqu'à la remise à zéro (minuit UTC pour la limite journalière) ; les collectes sont ignorées entre-temps.
 
 ```sh
-scripts/pyprod-load.sh                  # génère et compile les classes dans TODO (+ liens du portail)
+scripts/pyprod-load.sh                  # génère et compile les classes dans TODO (hôtes, puis production) + liens du portail
+scripts/pyprod-generate.sh [fichier.py]  # même génération, expliquée pas à pas (classes Python lues, commande, .cls produits dans generated/, classes dans IRIS)
 scripts/pyprod-director.sh start        # start | stop | restart | update | clean | status
 ```
 
@@ -216,4 +261,5 @@ scripts/load-dashboards.sh               # charge le dossier « Meteo » dans IR
 - `.vscode/settings.json` : connexion de l'extension ObjectScript au serveur `todo`.
 - `src/Todo/Kernel/Exec.cls` : exécution de code Python dans IRIS pour `%%iris_py`.
 - `src/Meteo/CubeSync.cls` : mise à jour temps réel des cubes (appelée par les triggers de `Meteo.Observation` et `Meteo.Temperature`).
+- `scripts/run-tests.sh`, `scripts/install-tests.sh` : tests unitaires du data model (voir plus haut).
 - `scripts/patch-dsw-worldmap.py` : correctif de l'addon `worldMap` de DSW (appelé par `scripts/install-dsw.sh`).

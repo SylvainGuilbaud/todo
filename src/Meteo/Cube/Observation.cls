@@ -60,7 +60,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
 
   <listing name="Détail" displayName="Détail des observations" disabled="false"
-    fieldList="Station-&gt;Name AS Station,%EXTERNAL(ObsDate) AS Jour,PrecipMm AS Precipitations,TempMin,TempMax,TempAvg AS TempMoy,WindAvg AS Vent"
+    fieldList="Station-&gt;Name AS Station,%EXTERNAL(ObsDate) AS Jour,PrecipMm AS Precipitations,TempMin,TempMax,TempAvg AS TempMoy,WindAvg AS Vent,Created"
     orderBy="ObsDate DESC"/>
 
 </cube>

@@ -66,7 +66,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
 
   <listing name="Détail" displayName="Détail des températures" disabled="false"
-    fieldList="City-&gt;Name AS Ville,%EXTERNAL(ForecastDate) AS Jour,Origin AS Origine,TempMax,TempMin,TempMean AS TempMoy,CurrentTemp AS TempCourante,RunAt AS Collecte"
+    fieldList="City-&gt;Name AS Ville,%EXTERNAL(ForecastDate) AS Jour,Origin AS Origine,TempMax,TempMin,TempMean AS TempMoy,CurrentTemp AS TempCourante,RunAt AS Collecte,Created"
     orderBy="ForecastDate DESC"/>
 
 </cube>

@@ -7,8 +7,8 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "docs" / "architecture-synthese.svg"
 W, H = 1470, 330
 STEPS = [
-    ("1", "Sources ouvertes", ["Open-Meteo", "Météo-France", "(+ historique NOAA, NASA)"], "#2563eb", "#eff6ff"),
-    ("2", "Flux d'interopérabilité", ["production TodoMeteo", "températures : chaque heure", "observations : chaque jour"], "#059669", "#ecfdf5"),
+    ("1", "Sources ouvertes", ["Open-Meteo, Météo-France", "NASA POWER (India)", "(+ historique NOAA, NASA)"], "#2563eb", "#eff6ff"),
+    ("2", "Flux d'interopérabilité", ["production TodoMeteo", "températures : chaque heure", "observations (France, India) : jour"], "#059669", "#ecfdf5"),
     ("3", "Tables IRIS", ["Meteo.Temperature", "Meteo.Observation", "+ référentiels"], "#d97706", "#fffbeb"),
     ("4", "Cubes Analytics", ["MeteoTemperature", "MeteoObservation", "mis à jour à chaque écriture"], "#7c3aed", "#f5f3ff"),
     ("5", "Tableaux de bord", ["IRIS BI et DSW", "pays, carte du monde,", "villes, prévisions"], "#db2777", "#fdf2f8"),

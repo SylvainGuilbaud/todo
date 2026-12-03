@@ -17,12 +17,13 @@
 <text x="32" y="130" font-size="12" fill="#374151">api.open-meteo.com/v1/forecast</text>
 <text x="32" y="147" font-size="12" fill="#374151">prévisions des 100 plus grandes</text>
 <text x="32" y="164" font-size="12" fill="#374151">villes de France</text>
-<rect x="20" y="250" width="250" height="120" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
-<text x="32" y="272" font-weight="700" font-size="14" fill="#111827">Météo-France (open data)</text>
+<rect x="20" y="250" width="250" height="150" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="32" y="272" font-weight="700" font-size="14" fill="#111827">Météo-France et NASA POWER</text>
 <text x="32" y="293" font-size="12" fill="#374151">data.gouv.fr : données climatologiques</text>
 <text x="32" y="310" font-size="12" fill="#374151">de base quotidiennes</text>
 <text x="32" y="327" font-size="12" fill="#374151">un fichier « latest » par département</text>
-<text x="32" y="344" font-size="12" fill="#374151">(75, 13, 69, 33, 59, 67)</text>
+<text x="32" y="344" font-size="12" fill="#374151">(75, 13, 69, 33, 59, 67, 06, 44)</text>
+<text x="32" y="361" font-size="12" fill="#374151">+ NASA POWER (India, 12 villes) : API quotidienne</text>
 <rect x="20" y="440" width="250" height="150" rx="9" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="32" y="462" font-weight="700" font-size="14" fill="#111827">Fichiers historiques (data/)</text>
 <text x="32" y="483" font-size="12" fill="#374151">Météo-France : historique des CSV</text>
@@ -39,9 +40,9 @@
 <rect x="320" y="240" width="370" height="150" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
 <text x="332" y="262" font-weight="700" font-size="14" fill="#111827">Production TodoMeteo — flux observations</text>
 <text x="332" y="283" font-size="12" fill="#374151">MeteoFranceAdapter → MeteoFranceBS → ObservationBP</text>
-<text x="332" y="300" font-size="12" fill="#374151">   → ObservationStoreBO</text>
-<text x="332" y="317" font-size="12" fill="#374151">chaque jour à 07:00, n&#x27;insère que les lignes absentes</text>
-<text x="332" y="334" font-size="12" fill="#374151">pyprod (intersystems_pyprod), idempotent</text>
+<text x="332" y="300" font-size="12" fill="#374151">   → ObservationStoreBO   (chaque jour à 07:00)</text>
+<text x="332" y="317" font-size="12" fill="#374151">IndiaAdapter → IndiaBS → IndiaBP → IndiaStoreBO   (08:00)</text>
+<text x="332" y="334" font-size="12" fill="#374151">n&#x27;insère que les lignes absentes ; fichiers sources archivés (data/)</text>
 <rect x="320" y="440" width="370" height="150" rx="9" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
 <text x="332" y="462" font-weight="700" font-size="14" fill="#111827">Chargement initial — notebook todo-load-meteo</text>
 <text x="332" y="483" font-size="12" fill="#374151">Embedded Python direct, sans connexion</text>

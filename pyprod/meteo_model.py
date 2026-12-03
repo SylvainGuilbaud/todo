@@ -34,6 +34,7 @@ DATA_SOURCES = [
      "https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-quotidiennes"),
     ("GHCN", "Global Historical Climatology Network - Daily", "NOAA NCEI", "Domaine public",
      "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily"),
+    ("NASAPOWER", "NASA POWER - données quotidiennes (grille)", "NASA Langley Research Center", "Domaine public", "https://power.larc.nasa.gov/"),
 ]
 
 

@@ -24,7 +24,7 @@ services:
       - ./iris-merge.cpf:/merge/iris-merge.cpf:ro
       - ./src:/src:ro
       - ./notebooks:/notebooks
-      - ./data:/data:ro        # jeux de données météo (scripts/fetch_meteo.sh)
+      - ./data:/data           # jeux de données météo (scripts/fetch_meteo.sh) + archive des fichiers Météo-France téléchargés par le flux (data/france/archive)
       - ./pyprod:/pyprod:ro    # composants de production écrits avec intersystems_pyprod
       - ./jupyter/start.sh:/merge/start-jupyter.sh:ro
       - iris-data:/iris

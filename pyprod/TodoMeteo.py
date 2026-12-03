@@ -18,6 +18,8 @@ et les enregistre dans le modèle SQL ``Meteo`` : référentiel ``Meteo.City`` +
 Second flux, quotidien : ``MeteoFranceAdapter`` -> ``MeteoFranceBS`` -> ``ObservationBP`` -> ``ObservationStoreBO``
 (observations Météo-France -> ``Meteo.Observation``, en complément des fichiers chargés au départ).
 
+La production elle-même (éléments, cadences, fenêtres) est définie à part, dans pyprod/TodoProduction.py.
+
 Chargement dans IRIS : scripts/pyprod-load.sh
 """
 import json
@@ -39,11 +41,7 @@ from intersystems_pyprod import (
     IRISParameter,
     IRISProperty,
     JsonSerialize,
-    OperationItem,
     OutboundAdapter,
-    ProcessItem,
-    Production,
-    ServiceItem,
     Status,
 )
 
@@ -51,11 +49,8 @@ iris_package_name = "TodoMeteo"
 
 USER_AGENT = "todo-meteo-pyprod/1.0"
 
-# Noms des éléments de la production : source unique pour les cibles des hôtes ET pour les connexions affichées par le portail
-BS_CITIES, BP_WEATHER = "TodoMeteo.CityBS", "TodoMeteo.CityWeatherBP"
-BO_GEOCODING, BO_FORECAST, BO_STORE = "TodoMeteo.GeocodingBO", "TodoMeteo.ForecastBO", "TodoMeteo.TemperatureStoreBO"
-# Second flux : observations quotidiennes Météo-France -> Meteo.Observation
-BS_MF, BP_OBS, BO_OBS = "TodoMeteo.MeteoFranceBS", "TodoMeteo.ObservationBP", "TodoMeteo.ObservationStoreBO"
+# Noms des éléments de la production : source unique pour les cibles des hôtes ET pour la production (pyprod/TodoProduction.py)
+from meteo_names import BS_CITIES, BP_WEATHER, BO_GEOCODING, BO_FORECAST, BO_STORE, BS_MF, BP_OBS, BO_OBS
 MF_BASE_URL = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT"
 
 # Métropole + outre-mer : le géocodeur Open-Meteo leur attribue des codes pays distincts
@@ -159,7 +154,8 @@ def meteofrance_file_urls(department, base_url=MF_BASE_URL):
 
 
 def fetch_meteofrance_rows(department, base_url=MF_BASE_URL, timeout=60):
-    """Télécharge le fichier quotidien d'un département ; renvoie (nom du fichier, lignes [poste, nom, lat, lon, alt, date, RR, TN, TX, TM, FFM])."""
+    """Télécharge le fichier quotidien d'un département ; renvoie (nom du fichier, lignes [poste, nom, lat, lon, alt, date, RR, TN, TX, TM, FFM],
+    contenu brut du fichier téléchargé : à archiver tel quel)."""
     import csv
     import gzip
     import io
@@ -183,8 +179,27 @@ def fetch_meteofrance_rows(department, base_url=MF_BASE_URL, timeout=60):
                     continue                     # ligne sans aucune mesure
                 d = r["AAAAMMJJ"]
                 rows.append([r["NUM_POSTE"], r["NOM_USUEL"], r["LAT"], r["LON"], r["ALTI"], f"{d[:4]}-{d[4:6]}-{d[6:]}"] + values)
-        return url.rsplit("/", 1)[-1], rows
+        return url.rsplit("/", 1)[-1], rows, content
     raise RuntimeError(last_error or f"aucun fichier pour le département {department}")
+
+
+def archive_meteofrance_file(archive_dir, source_file, content, now=None):
+    """Conserve tel quel le fichier téléchargé : ``<archive_dir>/<AAAA-MM-JJ>/<fichier>_<HHMMSS>.csv.gz`` (heure locale du container).
+    Un fichier par téléchargement : toutes les données sources insérées dans Meteo.Observation restent rejouables. Renvoie le chemin
+    écrit, ou None si l'archivage est désactivé (``archive_dir`` vide)."""
+    import os
+    if not archive_dir:
+        return None
+    now = now or datetime.now()
+    folder = os.path.join(archive_dir, now.strftime("%Y-%m-%d"))
+    os.makedirs(folder, exist_ok=True)
+    stem = source_file[:-len(".csv.gz")] if source_file.endswith(".csv.gz") else source_file
+    path = os.path.join(folder, f"{stem}_{now.strftime('%H%M%S')}.csv.gz")
+    temporary = path + ".part"                          # écriture atomique : jamais de fichier tronqué
+    with open(temporary, "wb") as fh:
+        fh.write(content)
+    os.replace(temporary, path)
+    return path
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -675,11 +690,14 @@ class MeteoFranceAdapter(InboundAdapter):
     """Télécharge le fichier quotidien Météo-France de chaque département et n'émet que les observations absentes de
     ``Meteo.Observation`` : un message par département. Idempotent : relancer le flux ne crée aucun doublon."""
 
-    departments: str = IRISProperty("75,13,69,33,59,67", description="Départements à charger (codes séparés par des virgules)",
+    departments: str = IRISProperty("75,13,69,33,59,67,06,44", description="Départements à charger (codes séparés par des virgules)",
                                     settings="MeteoFrance")
     # valeur littérale : pyprod lit les valeurs par défaut dans le source, sans évaluer de constante
     base_url: str = IRISProperty("https://meteofrance.s3.sbg.io.cloud.ovh.net/data/synchro_ftp/BASE/QUOT",
                                  description="Dossier des fichiers quotidiens Météo-France (data.gouv.fr)", settings="MeteoFrance")
+    archive_dir: str = IRISProperty("/data/france/archive",
+                                    description="Dossier d'archivage des fichiers téléchargés (volume ./data) ; vide : pas d'archivage",
+                                    settings="MeteoFrance")
 
     def _wait_for_call_interval(self):
         try:
@@ -708,7 +726,13 @@ class MeteoFranceAdapter(InboundAdapter):
             total_new = 0
             for department in [d.strip() for d in str(self.departments).split(",") if d.strip()]:
                 try:
-                    source_file, rows = fetch_meteofrance_rows(department, self.base_url)
+                    source_file, rows, content = fetch_meteofrance_rows(department, self.base_url)
+                    try:
+                        archived = archive_meteofrance_file(self.archive_dir, source_file, content)
+                        if archived:
+                            IRISLog.Info(f"Météo-France {department} : fichier archivé dans {archived}")
+                    except Exception as e:      # l'archivage ne doit jamais bloquer l'alimentation de Meteo.Observation
+                        IRISLog.Warning(f"Météo-France {department} : archivage impossible : {e}")
                     known = self._known_keys(department)
                     new_rows = [r for r in rows if (r[0], self._horolog(r[5])) not in known]
                     IRISLog.Info(f"Météo-France {department} : {len(rows)} observations dans {source_file}, {len(new_rows)} nouvelles")
@@ -812,53 +836,3 @@ class ObservationStoreBO(BusinessOperation):
         except Exception as e:
             IRISLog.Error(f"ObservationStoreBO.store ({department}) : {e}")
             return Status.ERROR(f"ObservationStoreBO.store : {e}"), None
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-# Production
-# ----------------------------------------------------------------------------------------------------------------------
-class MeteoProduction(Production):
-    description = "Températures des 100 plus grandes villes de France (Open-Meteo) -> tables IRIS Meteo.City / Meteo.Temperature"
-    actor_pool_size = 2
-
-    services = [
-        ServiceItem(
-            "TodoMeteo.CityBS", "TodoMeteo.CityBS",
-            host_settings={"TargetConfigNames": BP_WEATHER},
-            adapter_settings={"CallInterval": 3600, "TopN": 100},   # une collecte par heure
-            comment="Émet les 100 plus grandes villes (par population) à chaque collecte",
-        ),
-        ServiceItem(
-            BS_MF, BS_MF,
-            host_settings={"TargetConfigNames": BP_OBS},
-            # Une fois par jour, dans la fenêtre 07:00-07:30 (heure du container) : une exécution, puis arrêt jusqu'au lendemain.
-            # CallInterval > fenêtre : l'adaptateur ne repasse pas avant la fermeture. Les jours manqués sont rattrapés au passage suivant.
-            adapter_settings={"CallInterval": 3600, "Departments": "75,13,69,33,59,67"},
-            schedule="START:*-*-*T07:00:00,STOP:*-*-*T07:30:00",
-            comment="Observations quotidiennes Météo-France -> Meteo.Observation (complète les fichiers chargés au départ)",
-        ),
-    ]
-    processes = [
-        ProcessItem(
-            "TodoMeteo.CityWeatherBP", "TodoMeteo.CityWeatherBP",
-            host_settings={"GeocodingTarget": BO_GEOCODING, "ForecastTarget": BO_FORECAST, "StoreTarget": BO_STORE,
-                           "TargetConfigNames": ",".join([BO_GEOCODING, BO_FORECAST, BO_STORE]), "ForecastDays": 7},
-            pool_size=0,
-        ),
-        ProcessItem(
-            BP_OBS, BP_OBS,
-            host_settings={"StoreTarget": BO_OBS, "TargetConfigNames": BO_OBS},
-            pool_size=0,
-        ),
-    ]
-    operations = [
-        # FailureTimeout=0 : pas de rejeu automatique du message (http_get_json fait déjà ses essais, et un quota
-        # quotidien épuisé ne se règle pas par des essais répétés)
-        OperationItem("TodoMeteo.GeocodingBO", "TodoMeteo.GeocodingBO", pool_size=1,
-                      host_settings={"FailureTimeout": 0}),
-        OperationItem("TodoMeteo.ForecastBO", "TodoMeteo.ForecastBO", pool_size=1,
-                      host_settings={"FailureTimeout": 0}),
-        OperationItem("TodoMeteo.TemperatureStoreBO", "TodoMeteo.TemperatureStoreBO", pool_size=1,
-                      comment="Écrit dans les tables SQL Meteo.City et Meteo.Temperature"),
-        OperationItem(BO_OBS, BO_OBS, pool_size=1, comment="Écrit dans les tables SQL Meteo.Observation et Meteo.Station"),
-    ]

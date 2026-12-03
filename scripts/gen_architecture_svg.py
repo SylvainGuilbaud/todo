@@ -54,7 +54,7 @@ column_title(DX, DW, "Tableaux de bord")
 
 # --- sources
 box(SX, 70, SW, 120, "Open-Meteo (API)", ["geocoding-api.open-meteo.com/v1/search", "api.open-meteo.com/v1/forecast", "prévisions des 100 plus grandes", "villes de France"], fill="#eff6ff", stroke="#2563eb")
-box(SX, 250, SW, 120, "Météo-France (open data)", ["data.gouv.fr : données climatologiques", "de base quotidiennes", "un fichier « latest » par département", "(75, 13, 69, 33, 59, 67)"], fill="#eff6ff", stroke="#2563eb")
+box(SX, 250, SW, 150, "Météo-France et NASA POWER", ["data.gouv.fr : données climatologiques", "de base quotidiennes", "un fichier « latest » par département", "(75, 13, 69, 33, 59, 67, 06, 44)", "+ NASA POWER (India, 12 villes) : API quotidienne"], fill="#eff6ff", stroke="#2563eb")
 box(SX, 440, SW, 150, "Fichiers historiques (data/)", ["Météo-France : historique des CSV", "NOAA GHCN-Daily (13 stations)", "NASA GISTEMP (anomalies mondiales)", "geo.api.gouv.fr : régions, départements,", "communes (population, centre)"], fill="#f3f4f6", stroke="#6b7280", dashed=True)
 
 # --- flux
@@ -62,8 +62,8 @@ box(FX, 55, FW, 150, "Production TodoMeteo — flux températures",
     ["CityListAdapter → CityBS → CityWeatherBP", "   → GeocodingBO · ForecastBO · TemperatureStoreBO", "toutes les heures, au fil de l'eau",
      "pyprod (intersystems_pyprod), disjoncteur anti-429"], fill="#ecfdf5", stroke="#059669")
 box(FX, 240, FW, 150, "Production TodoMeteo — flux observations",
-    ["MeteoFranceAdapter → MeteoFranceBS → ObservationBP", "   → ObservationStoreBO", "chaque jour à 07:00, n'insère que les lignes absentes",
-     "pyprod (intersystems_pyprod), idempotent"], fill="#ecfdf5", stroke="#059669")
+    ["MeteoFranceAdapter → MeteoFranceBS → ObservationBP", "   → ObservationStoreBO   (chaque jour à 07:00)", "IndiaAdapter → IndiaBS → IndiaBP → IndiaStoreBO   (08:00)",
+     "n'insère que les lignes absentes ; fichiers sources archivés (data/)"], fill="#ecfdf5", stroke="#059669")
 box(FX, 440, FW, 150, "Chargement initial — notebook todo-load-meteo",
     ["Embedded Python direct, sans connexion", "référentiels, stations, observations (6,4 M de lignes)", "historique des températures par ville",
      "une seule fois (INSERT %NOTRIGGER)"], fill="#f3f4f6", stroke="#6b7280", dashed=True)
