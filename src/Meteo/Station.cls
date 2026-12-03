@@ -39,6 +39,27 @@ ForeignKey FKStationDepartment(Department) References Meteo.Department();
 
 ForeignKey FKStationCity(City) References Meteo.City();
 
+/// Audit applicatif des modifications (événements utilisateur TODO, voir <class>Meteo.Audit</class>).
+Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Insert("Meteo.Station",{ID})
+}
+
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+{
+	Do ##class(Meteo.Audit).Snapshot("Meteo.Station",{ID})
+}
+
+Trigger AuditUpdate [ Event = UPDATE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Update("Meteo.Station",{ID})
+}
+
+Trigger AuditDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Delete("Meteo.Station",{ID})
+}
+
 Storage Default
 {
 <Data name="StationDefaultData">

@@ -51,6 +51,27 @@ Trigger CubeDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
 	Do ##class(Meteo.CubeSync).Delete("MeteoObservation",{ID})
 }
 
+/// Audit applicatif des modifications (événements utilisateur TODO, voir <class>Meteo.Audit</class>).
+Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Insert("Meteo.Observation",{ID})
+}
+
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+{
+	Do ##class(Meteo.Audit).Snapshot("Meteo.Observation",{ID})
+}
+
+Trigger AuditUpdate [ Event = UPDATE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Update("Meteo.Observation",{ID})
+}
+
+Trigger AuditDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Delete("Meteo.Observation",{ID})
+}
+
 Storage Default
 {
 <Data name="ObservationDefaultData">

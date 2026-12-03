@@ -23,6 +23,27 @@ Index PKCity On CityCode [ IdKey, PrimaryKey, Unique ];
 
 ForeignKey FKCityDepartment(Department) References Meteo.Department();
 
+/// Audit applicatif des modifications (événements utilisateur TODO, voir <class>Meteo.Audit</class>).
+Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Insert("Meteo.City",{ID})
+}
+
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+{
+	Do ##class(Meteo.Audit).Snapshot("Meteo.City",{ID})
+}
+
+Trigger AuditUpdate [ Event = UPDATE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Update("Meteo.City",{ID})
+}
+
+Trigger AuditDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Delete("Meteo.City",{ID})
+}
+
 Storage Default
 {
 <Data name="CityDefaultData">

@@ -8,3 +8,84 @@ CreateDatabase:Name=TODO_CODE,Directory=/iris/databases/todo_code,Resource=%DB_T
 CreateNamespace:Name=TODO,Globals=TODO_DATA,Routines=TODO_CODE,Interop=1
 ModifyApplication:Name=/csp/todo,DeepSeeEnabled=1
 ModifyService:Name=%Service_CallIn,Enabled=1,AutheEnabled=48
+# Audit : tous les événements système (Source=%System) activés, y compris les instructions SQL (voir README)
+ModifyEvent:Source=%System,Type=%DirectMode,Name=DirectMode,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=JobEnd,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=JobStart,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=Login,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=LoginFailure,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=Logout,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=TaskEnd,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=TaskStart,Enabled=1
+ModifyEvent:Source=%System,Type=%Login,Name=Terminate,Enabled=1
+ModifyEvent:Source=%System,Type=%MCP,Name=ToolCall,Enabled=1
+ModifyEvent:Source=%System,Type=%MCP,Name=ToolDiscovery,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=AccessDenied,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ApplicationChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=AuditChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=AuditReport,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ConfigStoreChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ConfigStoreUse,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=DBEncChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=DocDBChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=DomainChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=KMIPServerChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=LDAPConfigChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=OAuth2,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=OAuth2ResourceServerChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=OpenAMIdentityServicesChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=PhoneProvidersChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=Protect,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ResourceChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=RestrictDirectories,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=RoleChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ServerChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=ServiceChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=SSLConfigChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=SystemChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=UserChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=WalletSecretChange,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=WalletSecretUse,Enabled=1
+ModifyEvent:Source=%System,Type=%Security,Name=X509CredentialsChange,Enabled=1
+ModifyEvent:Source=%System,Type=%SMPExplorer,Name=Change,Enabled=1
+ModifyEvent:Source=%System,Type=%SMPExplorer,Name=ExecuteQuery,Enabled=1
+ModifyEvent:Source=%System,Type=%SMPExplorer,Name=Export,Enabled=1
+ModifyEvent:Source=%System,Type=%SMPExplorer,Name=Import,Enabled=1
+ModifyEvent:Source=%System,Type=%SMPExplorer,Name=ViewContents,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DDL,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DML,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DynamicStatement,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DynamicStatementDDL,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DynamicStatementDML,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DynamicStatementQuery,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=DynamicStatementUtility,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=EmbeddedStatement,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=EmbeddedStatementDDL,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=EmbeddedStatementDML,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=EmbeddedStatementQuery,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=EmbeddedStatementUtility,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=PrivilegeFailure,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=Query,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=Utility,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=XDBCStatement,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=XDBCStatementDDL,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=XDBCStatementDML,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=XDBCStatementQuery,Enabled=1
+ModifyEvent:Source=%System,Type=%SQL,Name=XDBCStatementUtility,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=AuditRecordLost,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=ConfigurationChange,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=DatabaseChange,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=JournalChange,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=OSCommand,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=RoutineChange,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=Start,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=Stop,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=SuspendResume,Enabled=1
+ModifyEvent:Source=%System,Type=%System,Name=UserEventOverflow,Enabled=1
+# Audit applicatif : événements utilisateur émis par les triggers des tables Meteo (voir Meteo.Audit)
+CreateEvent:Source=TODO,Type=Referentiel,Name=Insert,Description=Insertion dans un referentiel Meteo,Enabled=1
+CreateEvent:Source=TODO,Type=Referentiel,Name=Update,Description=Modification dans un referentiel Meteo,Enabled=1
+CreateEvent:Source=TODO,Type=Referentiel,Name=Delete,Description=Suppression dans un referentiel Meteo,Enabled=1
+CreateEvent:Source=TODO,Type=Mesure,Name=Insert,Description=Insertion dans les mesures Meteo (Observation, Temperature),Enabled=1
+CreateEvent:Source=TODO,Type=Mesure,Name=Update,Description=Modification dans les mesures Meteo (Observation, Temperature),Enabled=1
+CreateEvent:Source=TODO,Type=Mesure,Name=Delete,Description=Suppression dans les mesures Meteo (Observation, Temperature),Enabled=1

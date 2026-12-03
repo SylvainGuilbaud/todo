@@ -45,6 +45,35 @@ Identifiants par défaut : `_SYSTEM` / `SYS`. Les données sont dans le volume `
 Créé par [iris-merge.cpf](iris-merge.cpf) : bases `TODO_DATA` (globales, ressource `%DB_TODO_DATA`) et `TODO_CODE`
 (routines et classes, ressource `%DB_TODO_CODE`), interopérabilité et analytics activées, service `%Service_CallIn` activé.
 
+## Audit
+
+[iris-merge.cpf](iris-merge.cpf) active, par des actions `ModifyEvent`, **les 73 événements d'audit système** (source `%System` : connexions, sécurité, configuration,
+`%SQL` — instructions SQL dynamiques, embarquées et XDBC —, etc.). Appliqué au démarrage du container ; l'audit lui-même est activé par défaut dans l'image.
+Consultation : portail de gestion → *Système* → *Gestion de la sécurité* → *Audit* → *Voir la base de données d'audit*, ou `SELECT * FROM %SYS.Audit`.
+
+Attention : l'audit des instructions SQL consigne une ligne par requête, y compris les INSERT des flux et des chargements massifs : la base `IRISAUDIT`
+(`/iris/data/mgr/irisaudit/`) grossit vite. Pour alléger, retirer de `iris-merge.cpf` les lignes `Type=%SQL` (ou passer `Enabled=0`) et désactiver les événements
+sur une instance existante (Security.Events, ou portail → *Configuration des événements d'audit*) : le fichier de fusion n'est rejoué qu'au démarrage et seulement s'il a changé depuis la dernière fusion.
+
+**Événements utilisateur d'audit** (source `TODO`, créés par `CreateEvent` dans [iris-merge.cpf](iris-merge.cpf)) : chaque INSERT, UPDATE et DELETE des tables du modèle est consigné
+par un trigger qui appelle `Meteo.Audit` (`$SYSTEM.Security.Audit`).
+
+| Type | Tables | Noms |
+|---|---|---|
+| `Referentiel` | `DataSource`, `Country`, `Region`, `Department`, `Station`, `City` | `Insert`, `Update`, `Delete` |
+| `Mesure` | `Observation`, `Temperature` | `Insert`, `Update`, `Delete` |
+
+Le détail de l'événement contient la table et l'identifiant de la ligne ; pour un `Update`, les seules propriétés modifiées (`TempMax: 99.9 -> 88.8`) ;
+pour un `Insert`, les valeurs insérées. Les tables de messages d'interopérabilité (`Ens.MessageHeader`, `Ens.Request`, `Ens.Response`…) ne sont **pas** auditées
+(déjà tracées par l'interopérabilité), ni `Meteo.GlobalAnomaly`. Les chargements massifs en `%NOTRIGGER` (notebook `todo-load-meteo`) n'émettent pas d'événement par ligne.
+
+```sql
+-- dans le namespace %SYS
+SELECT UTCTimeStamp, EventType, Event, EventData FROM %SYS.Audit WHERE EventSource = 'TODO' ORDER BY UTCTimeStamp DESC
+```
+
+Sur un volume existant, `CreateEvent` n'est pas rejoué : les six événements ont été créés avec `Security.Events.Create` (portail → *Configuration des événements d'audit*).
+
 ## Notebooks (`notebooks/`)
 
 | Notebook | Kernel | Contenu |

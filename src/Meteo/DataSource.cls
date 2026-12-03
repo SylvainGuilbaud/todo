@@ -15,6 +15,27 @@ Property Url As %String(MAXLEN = 300);
 /// La clé naturelle est l'ID : une référence vers cette classe contient directement le code.
 Index PKDataSource On SourceCode [ IdKey, PrimaryKey, Unique ];
 
+/// Audit applicatif des modifications (événements utilisateur TODO, voir <class>Meteo.Audit</class>).
+Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Insert("Meteo.DataSource",{ID})
+}
+
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+{
+	Do ##class(Meteo.Audit).Snapshot("Meteo.DataSource",{ID})
+}
+
+Trigger AuditUpdate [ Event = UPDATE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Update("Meteo.DataSource",{ID})
+}
+
+Trigger AuditDelete [ Event = DELETE, Foreach = row/object, Time = AFTER ]
+{
+	Do ##class(Meteo.Audit).Delete("Meteo.DataSource",{ID})
+}
+
 Storage Default
 {
 <Data name="DataSourceDefaultData">
