@@ -210,6 +210,7 @@ communs sont dans `pyprod/meteo_names.py` :
   les stations sont virtuelles (`NASAPOWER_<code>`, point de grille de la source). Précipitations, températures min / max / moyenne et vent alimentent `Meteo.Observation` ;
   chaque réponse brute est archivée dans `data/india/archive/<AAAA-MM-JJ>/`. Une seule production pouvant tourner par namespace, les éléments du flux sont déclarés dans
   `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), leurs classes sont dans les fichiers pays ; `scripts/pyprod-load.sh` charge les fichiers pays et `TodoMeteo.py` (hôtes d'abord, production en dernier).
+  **Capitales** (`pyprod/capitals.py`, flux `TodoOecd`, 38 capitales OCDE, Open-Meteo, toutes les heures) : un appel pour toutes les capitales, qui alimente `Meteo.Observation` (jour en cours mis à jour) et `Meteo.Temperature` avec `Origin = OBSERVATION` (température courante sur la ligne du jour). Nouvel ensemble : `CapitalSetSpec` + `python3 scripts/new-country.py <CLÉ>`.
   **Ajouter un pays** : déclarer une `CountrySpec` dans `pyprod/countries.py`, lancer `python3 scripts/new-country.py <CODE>`, puis `scripts/pyprod-load.sh` et `scripts/pyprod-director.sh update`.
   Les réglages d'adaptateur y portent le nom IRIS de la propriété, en minuscules (`departments`, `cities`) : un nom inexact est ignoré, avec un avertissement au chargement.
 - Les départements suivis sont le paramètre `departments` de l'adaptateur (par défaut `75,13,69,33,59,67,06,44` : les six départements des fichiers chargés au départ, plus les Alpes-Maritimes et la Loire-Atlantique).

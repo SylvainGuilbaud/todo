@@ -1,0 +1,129 @@
+"""Flux « capitales __NAME__ » de la production TodoMeteo (package IRIS ``__PACKAGE__``) — FICHIER GÉNÉRÉ par scripts/new-country.py.
+
+Classes minces : toute la logique est dans pyprod/capitals_flow.py et l'ensemble dans pyprod/capitals.py (``CAPITAL_SETS["__KEY__"]``).
+
+    __PREFIX__Adapter ──▶ __PREFIX__BS ──sync──▶ __PREFIX__BP ──sync──▶ __PREFIX__StoreBO ──▶ Meteo.Observation + Meteo.Temperature (Origin OBSERVATION)
+"""
+import capitals_flow as flow
+from capitals import CAPITAL_SETS
+from country_flow import is_ok, sync_call
+
+from intersystems_pyprod import (
+    BusinessOperation,
+    BusinessProcess,
+    BusinessService,
+    Column,
+    InboundAdapter,
+    IRISLog,
+    IRISParameter,
+    IRISProperty,
+    JsonSerialize,
+    Status,
+)
+
+iris_package_name = "__PACKAGE__"
+
+SPEC = CAPITAL_SETS["__KEY__"]
+
+
+class __PREFIX__Record(JsonSerialize):
+    """Une capitale : référentiel, température courante et observations par jour (heures écoulées)."""
+    country = Column(index=True)
+    run_at = Column()
+    latitude = None
+    longitude = None
+    elevation = None
+    timezone = None
+    current_time = None
+    current_temperature = None
+    rows = None             # [[date, pluie mm, Tmin, Tmax, Tmoy, vent m/s], ...]
+
+
+class __PREFIX__Result(JsonSerialize):
+    country = Column()
+    inserted = Column(datatype="int")
+    updated = Column(datatype="int")
+    temperatures = Column(datatype="int")
+
+
+class __PREFIX__Adapter(InboundAdapter):
+    """Un appel Open-Meteo pour toutes les capitales, puis un message par capitale (voir capitals_flow.collect)."""
+
+    # valeurs littérales : pyprod lit les valeurs par défaut dans le source, sans évaluer de constante (régénérées par new-country.py)
+    countries: str = IRISProperty("__CODES__",
+                                  description="Pays à collecter (codes ISO séparés par des virgules : voir pyprod/capitals.py)", settings="__PREFIX__")
+    api_url: str = IRISProperty("__URL__", description="API Open-Meteo (prévisions et valeurs courantes)", settings="__PREFIX__")
+
+    def _wait_for_call_interval(self):
+        try:
+            self.iris_host_object.BusinessHost._WaitForNextCallInterval = 1
+        except Exception as e:
+            IRISLog.Warning(f"CallInterval non appliqué : {e}")
+
+    def OnTask(self):
+        try:
+            flow.collect(SPEC, self.countries, self.api_url, self.business_host_process_input, IRISLog)
+        except Exception as e:
+            IRISLog.Error(f"__PREFIX__Adapter.OnTask : {e}")
+            return Status.ERROR(f"__PREFIX__Adapter.OnTask : {e}")
+        finally:
+            self._wait_for_call_interval()
+        return Status.OK()
+
+
+class __PREFIX__BS(BusinessService):
+    ADAPTER = IRISParameter("__PACKAGE__.__PREFIX__Adapter")
+
+    target_config_names = IRISProperty(
+        description="Processus qui traite chaque capitale (le portail en trace le lien)",
+        settings="Cible:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId}",
+    )
+
+    def OnProcessInput(self, input):
+        try:
+            status, _ = sync_call(self, self.target_config_names.split(",")[0].strip(), __PREFIX__Record(**input))
+            return status
+        except Exception as e:
+            IRISLog.Error(f"__PREFIX__BS.OnProcessInput : {e}")
+            return Status.ERROR(f"__PREFIX__BS.OnProcessInput : {e}")
+
+
+class __PREFIX__BP(BusinessProcess):
+    target_config_names = IRISProperty(
+        description="Opération d'enregistrement (le portail en trace le lien)",
+        settings="Cible:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId}",
+    )
+    store_target = IRISProperty(
+        description="Opération d'enregistrement dans Meteo.Observation et Meteo.Temperature",
+        settings="Cible:selector?context={Ens.ContextSearch/ProductionItems?targets=1&productionName=@productionId}",
+    )
+
+    def OnRequest(self, request):
+        empty = __PREFIX__Result(country=request.country, inserted=0, updated=0, temperatures=0)
+        try:
+            status, result = sync_call(self, self.store_target, request)
+            if not is_ok(status) or result is None:
+                return status, empty
+            return status, result
+        except Exception as e:
+            IRISLog.Error(f"__PREFIX__BP.OnRequest ({request.country}) : {e}")
+            return Status.ERROR(f"__PREFIX__BP.OnRequest : {e}"), empty
+
+
+class __PREFIX__StoreBO(BusinessOperation):
+    """Écrit Meteo.Observation (jour en cours mis à jour) et Meteo.Temperature (courante + jours observés, Origin OBSERVATION) pour une capitale."""
+
+    MessageMap = {"__PACKAGE__.__PREFIX__Record": "store"}
+
+    def store(self, request):
+        country = request.country
+        try:
+            inserted, updated, temperatures = flow.store_capital(SPEC, {
+                "country": country, "run_at": request.run_at, "latitude": request.latitude, "longitude": request.longitude,
+                "elevation": request.elevation, "timezone": request.timezone, "current_time": request.current_time,
+                "current_temperature": request.current_temperature, "rows": request.rows or []}, IRISLog)
+            IRISLog.Info(f"__PREFIX__ {country} : {inserted} observations insérées, {updated} mises à jour, {temperatures} températures")
+            return Status.OK(), __PREFIX__Result(country=country, inserted=inserted, updated=updated, temperatures=temperatures)
+        except Exception as e:
+            IRISLog.Error(f"__PREFIX__StoreBO.store ({country}) : {e}")
+            return Status.ERROR(f"__PREFIX__StoreBO.store : {e}"), None

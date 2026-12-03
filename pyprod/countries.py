@@ -111,5 +111,6 @@ for _c in COUNTRIES.values():
 
 if __name__ == "__main__":      # utilisé par scripts/pyprod-load.sh : python3 pyprod/countries.py files|packages
     import sys
+    from capitals import CAPITAL_SETS      # les ensembles de capitales se chargent comme les pays
     what = sys.argv[1] if len(sys.argv) > 1 else "files"
-    print(" ".join(c.module_file if what == "files" else c.package for c in COUNTRIES.values()))
+    print(" ".join(c.module_file if what == "files" else c.package for c in [*COUNTRIES.values(), *CAPITAL_SETS.values()]))

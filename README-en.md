@@ -210,6 +210,7 @@ item names are in `pyprod/meteo_names.py`:
   stations are virtual (`NASAPOWER_<code>`, a grid point of the source). Precipitation, min / max / average temperatures and wind feed `Meteo.Observation`;
   each raw response is archived in `data/india/archive/<YYYY-MM-DD>/`. Since only one production can run per namespace, the flow's items are declared in
   `TodoProduction.py` (production `TodoMeteo.MeteoProduction`), their classes are in the country files; `scripts/pyprod-load.sh` loads the country files and `TodoMeteo.py` (hosts first, production last).
+  **Capitals** (`pyprod/capitals.py`, `TodoOecd` flow, 38 OECD capitals, Open-Meteo, hourly): one call for all capitals, feeding `Meteo.Observation` (current day updated in place) and `Meteo.Temperature` with `Origin = OBSERVATION` (current temperature on today's row). New set: a `CapitalSetSpec` + `python3 scripts/new-country.py <KEY>`.
   **Adding a country**: declare a `CountrySpec` in `pyprod/countries.py`, run `python3 scripts/new-country.py <CODE>`, then `scripts/pyprod-load.sh` and `scripts/pyprod-director.sh update`.
   Adapter settings there use the IRIS name of the property, in lowercase (`departments`, `cities`): an inexact name is ignored, with a warning at load time.
 - The tracked départements are the adapter's `departments` parameter (default `75,13,69,33,59,67,06,44`: the six départements of the initially loaded files, plus Alpes-Maritimes and Loire-Atlantique).

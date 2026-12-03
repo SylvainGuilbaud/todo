@@ -9,6 +9,7 @@ Ordre de chargement (scripts/pyprod-load.sh) : fichiers pays, TodoMeteo.py, puis
 """
 from meteo_names import BS_CITIES, BP_WEATHER, BO_GEOCODING, BO_FORECAST, BO_STORE, BS_MF, BP_OBS, BO_OBS
 from countries import COUNTRIES
+from capitals import CAPITAL_SETS
 
 from intersystems_pyprod import (
     OperationItem,
@@ -44,6 +45,8 @@ class MeteoConfig:
 
     # Flux pays : un jeu BS / BP / BO par entrée de COUNTRIES (pyprod/countries.py) ; fenêtre horaire et villes propres à chaque pays
     COUNTRIES = COUNTRIES
+    # Ensembles de capitales (pyprod/capitals.py) : un seul appel Open-Meteo par collecte, alimente Meteo.Observation ET Meteo.Temperature
+    CAPITAL_SETS = CAPITAL_SETS
 
     @classmethod
     def services(cls):
@@ -70,6 +73,14 @@ class MeteoConfig:
                 comment=c.description or f"Observations quotidiennes {c.name} ({c.source_label}) -> Meteo.Observation",
             )
             for c in cls.COUNTRIES.values()
+        ] + [
+            ServiceItem(
+                c.bs, c.bs,
+                host_settings={"TargetConfigNames": c.bp},
+                adapter_settings={"CallInterval": c.call_interval, "countries": c.default_codes},
+                comment=c.description,
+            )
+            for c in cls.CAPITAL_SETS.values()
         ]
 
     @classmethod
@@ -89,6 +100,9 @@ class MeteoConfig:
         ] + [
             ProcessItem(c.bp, c.bp, host_settings={"StoreTarget": c.bo, "TargetConfigNames": c.bo}, pool_size=0)
             for c in cls.COUNTRIES.values()
+        ] + [
+            ProcessItem(c.bp, c.bp, host_settings={"StoreTarget": c.bo, "TargetConfigNames": c.bo}, pool_size=0)
+            for c in cls.CAPITAL_SETS.values()
         ]
 
     @classmethod
@@ -106,6 +120,10 @@ class MeteoConfig:
         ] + [
             OperationItem(c.bo, c.bo, pool_size=1, comment=f"Écrit les observations {c.name} dans Meteo.Observation et Meteo.Station")
             for c in cls.COUNTRIES.values()
+        ] + [
+            OperationItem(c.bo, c.bo, pool_size=1, host_settings={"FailureTimeout": 0},
+                          comment=f"Écrit les capitales {c.name} dans Meteo.Observation et Meteo.Temperature")
+            for c in cls.CAPITAL_SETS.values()
         ]
 
 
