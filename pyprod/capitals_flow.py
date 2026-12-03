@@ -6,7 +6,8 @@ Un seul appel HTTP renvoie toutes les capitales ; pour chacune, le flux alimente
 * ``Meteo.Observation`` : un jour par ligne, calculé à partir des valeurs HORAIRES déjà écoulées (le jour en cours est donc mis à jour
   à chaque passage : min / max / moyenne / pluie / vent « à l'instant ») ;
 * ``Meteo.Temperature`` : les mêmes jours observés (min / max / moyenne) avec ``Origin = 'OBSERVATION'`` et, sur la ligne du jour, la
-  température courante (``CurrentTemp``). Aucune prévision : ce flux ne stocke que des mesures.
+  température courante (``CurrentTemp``) ; puis les jours À VENIR avec ``Origin = 'FORECAST'`` (jamais le même jour : pas de collision
+  sur l'index unique RunAt / ville / jour). Les mesures restent donc distinctes des prévisions.
 
 Référentiel : pays, région et département « pays » (code = code pays, car Meteo.City exige un département), ville, station virtuelle
 ``OPENMETEO_<pays>`` rattachée à la ville. Les valeurs sont celles d'un modèle (grille), pas d'une station : source ``OPENMETEO``.
@@ -31,6 +32,7 @@ class CapitalSetSpec:
     capitals: dict              # code pays ISO alpha-2 -> (capitale, pays, latitude, longitude[, code ville existant, département existant])
     call_interval: int = 3600   # une collecte par heure (l'API courante est rafraîchie toutes les 15 min)
     history_days: int = 2       # jours déjà écoulés relus à chaque passage (rattrape une interruption courte)
+    forecast_days: int = 4      # aujourd'hui + 3 jours de prévision (Origin FORECAST pour les jours à venir)
     url: str = OPEN_METEO_URL
     source_code: str = "OPENMETEO"
     description: str = ""
@@ -91,7 +93,8 @@ def fetch_capitals(spec, codes, url=None, timeout=60):
         "latitude": ",".join(str(spec.capitals[c][2]) for c in codes),
         "longitude": ",".join(str(spec.capitals[c][3]) for c in codes),
         "current": "temperature_2m", "hourly": "temperature_2m,precipitation,wind_speed_10m",
-        "wind_speed_unit": "ms", "timezone": "auto", "past_days": spec.history_days, "forecast_days": 1})
+        "daily": "temperature_2m_max,temperature_2m_min", "wind_speed_unit": "ms", "timezone": "auto",
+        "past_days": spec.history_days, "forecast_days": spec.forecast_days})
     content = http_get(f"{url or spec.url}?{query}", timeout)
     data = json.loads(content)
     data = data if isinstance(data, list) else [data]       # une seule capitale : objet, sinon liste
@@ -99,11 +102,16 @@ def fetch_capitals(spec, codes, url=None, timeout=60):
     records = []
     for iso, place in zip(codes, data):
         current = place.get("current") or {}
+        daily = place.get("daily") or {}
         now_local = current.get("time") or ""
+        today = now_local[:10]
+        future = [(d, hi, lo) for d, hi, lo in zip(daily.get("time") or [], daily.get("temperature_2m_max") or [],
+                                                   daily.get("temperature_2m_min") or []) if d > today and hi is not None and lo is not None]
         records.append({
             "country": iso, "run_at": run_at, "latitude": place.get("latitude"), "longitude": place.get("longitude"),
             "elevation": place.get("elevation"), "timezone": place.get("timezone"),
             "current_time": now_local, "current_temperature": current.get("temperature_2m"),
+            "dates": [f[0] for f in future], "temperature_max": [f[1] for f in future], "temperature_min": [f[2] for f in future],
             "rows": daily_so_far(place.get("hourly") or {}, now_local) if now_local else []})
     return content, records
 
@@ -186,5 +194,10 @@ def store_capital(spec, record, log):
                       "VALUES (?, 'OBSERVATION', ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?, ?, ?)",
                       record["run_at"], city_code, day, num(t_max), num(t_min), round((t_max + t_min) / 2, 2),
                       num(record["current_temperature"]) if is_today else "", record["current_time"] if is_today else "")
+        rows += 1
+    for day, t_max, t_min in zip(record.get("dates") or [], record.get("temperature_max") or [], record.get("temperature_min") or []):
+        iris.sql.exec("INSERT INTO Meteo.Temperature (RunAt, Origin, City, ForecastDate, TempMax, TempMin, TempMean) "
+                      "VALUES (?, 'FORECAST', ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)",
+                      record["run_at"], city_code, day, num(t_max), num(t_min), round((t_max + t_min) / 2, 2))
         rows += 1
     return inserted, updated, rows

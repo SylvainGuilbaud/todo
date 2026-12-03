@@ -36,6 +36,9 @@ class OecdRecord(JsonSerialize):
     timezone = None
     current_time = None
     current_temperature = None
+    dates = None            # jours à venir (prévisions)
+    temperature_max = None
+    temperature_min = None
     rows = None             # [[date, pluie mm, Tmin, Tmax, Tmoy, vent m/s], ...]
 
 
@@ -111,7 +114,7 @@ class OecdBP(BusinessProcess):
 
 
 class OecdStoreBO(BusinessOperation):
-    """Écrit Meteo.Observation (jour en cours mis à jour) et Meteo.Temperature (courante + jours observés, Origin OBSERVATION) pour une capitale."""
+    """Écrit Meteo.Observation (jour en cours mis à jour) et Meteo.Temperature (courante + jours observés en OBSERVATION, jours à venir en FORECAST) pour une capitale."""
 
     MessageMap = {"TodoOecd.OecdRecord": "store"}
 
@@ -121,7 +124,9 @@ class OecdStoreBO(BusinessOperation):
             inserted, updated, temperatures = flow.store_capital(SPEC, {
                 "country": country, "run_at": request.run_at, "latitude": request.latitude, "longitude": request.longitude,
                 "elevation": request.elevation, "timezone": request.timezone, "current_time": request.current_time,
-                "current_temperature": request.current_temperature, "rows": request.rows or []}, IRISLog)
+                "current_temperature": request.current_temperature, "dates": request.dates or [],
+                "temperature_max": request.temperature_max or [], "temperature_min": request.temperature_min or [],
+                "rows": request.rows or []}, IRISLog)
             IRISLog.Info(f"Oecd {country} : {inserted} observations insérées, {updated} mises à jour, {temperatures} températures")
             return Status.OK(), OecdResult(country=country, inserted=inserted, updated=updated, temperatures=temperatures)
         except Exception as e:

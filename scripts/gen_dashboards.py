@@ -289,6 +289,34 @@ def main():
         Widget("Synthese", "Synthèse par ville", "VillesObs_Synthese", "pivot", 9, 0, 4, 12),
     ])
 
+
+    # ======================================================================================================================
+    # 5. Températures de TOUS les pays du cube MeteoTemperature, filtrables par origine (OBSERVATION / FORECAST)
+    #    Fenêtre glissante : 2 jours passés, aujourd'hui et 3 jours à venir (« NOW » relatif), pour ne pas mélanger l'historique
+    #    de 1950 à aujourd'hui des villes françaises avec les mesures et prévisions récentes des autres pays.
+    # ======================================================================================================================
+    fenetre = [(JOUR, "&[NOW-2]:&[NOW+3]", "Fenêtre glissante : J-2 à J+3")]
+    aujourdhui = [(JOUR, "&[NOW]", "Aujourd'hui")]
+    pays_all = dict(spec=members(PAYS))
+    pivots["PaysTemp_Courante"] = pivot("PaysTemp_Courante", TEMP, [pays_all], [measure("TempCourante")], aujourdhui,
+                                        "Température courante par pays (moyenne des relevés du jour)")
+    pivots["PaysTemp_MaxMin"] = pivot("PaysTemp_MaxMin", TEMP, [pays_all], [measure("TempMax"), measure("TempMin")], fenetre,
+                                      "Température max et min moyennes par pays")
+    jours = dict(spec="[Date].[H1].[Jour].&[NOW-2]:&[NOW+3]")
+    pivots["PaysTemp_ParJour"] = pivot("PaysTemp_ParJour", TEMP, [pays_all], [jours, measure("TempMoy")], (),
+                                       "Température moyenne par pays et par jour (J-2 à J+3)")
+    pivots["PaysTemp_Synthese"] = pivot("PaysTemp_Synthese", TEMP, [pays_all],
+                                        [measure(m) for m in ("TempMax", "TempMin", "TempMoy", "TempCourante", "TempMaxRecord", "TempMinRecord")],
+                                        fenetre, "Synthèse des températures par pays")
+    f_tp = [(ORIGINE, "Origine (OBSERVATION / FORECAST)"), (PAYS, "Pays"), (VILLE, "Ville")]
+    dashboards["PaysTemperatures"] = dashboard("PaysTemperatures", "Températures par pays : observations et prévisions",
+                                               "Tous les pays du cube MeteoTemperature, de J-2 à J+3. Le filtre Origine choisit OBSERVATION (mesures) ou FORECAST (prévisions).", [
+        Widget("Courante", "Température courante (°C)", "PaysTemp_Courante", "bar", 0, 0, 5, 5, filters=f_tp),
+        Widget("MaxMin", "Température max et min moyennes (°C)", "PaysTemp_MaxMin", "column", 0, 5, 5, 7),
+        Widget("ParJour", "Température moyenne par jour (°C)", "PaysTemp_ParJour", "column", 5, 0, 4, 12),
+        Widget("Synthese", "Synthèse par pays", "PaysTemp_Synthese", "pivot", 9, 0, 4, 12),
+    ])
+
     for name, xml in pivots.items():
         (OUT / f"{PIVOT_DIR.replace('/', '-')}-{name}.pivot.xml").write_text(xml, encoding="utf-8")
     for name, xml in dashboards.items():
