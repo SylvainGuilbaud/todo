@@ -21,6 +21,12 @@ LOG=/iris/jupyter.log
   # matplotlib : graphiques des notebooks (ajouté après coup : volume existant)
   "$VENV/bin/python" -c "import matplotlib" 2>/dev/null || "$VENV/bin/pip" install -q matplotlib >> "$LOG" 2>&1
 
+  # intersystems_pyprod aussi dans le venv (commande utilisée par scripts/bootstrap-iris.sh)
+  [ -x "$VENV/bin/intersystems_pyprod" ] || PYTHONPATH= "$VENV/bin/pip" install -q intersystems_pyprod >> "$LOG" 2>&1
+
+  # Déploiement de tout le contenu du dépôt (classes, flux, dashboards, DSW, tâches, cubes) : idempotent, en parallèle de JupyterLab
+  sh /scripts/bootstrap-iris.sh >> /iris/bootstrap.log 2>&1 &
+
   # Environnement hérité par les kernels : connexion locale (mémoire partagée) à IRIS
   export PYTHONPATH=/usr/irissys/lib/python
   export IRISINSTALLDIR=/usr/irissys

@@ -27,6 +27,7 @@ services:
       - ./data:/data           # jeux de données météo (scripts/fetch_meteo.sh) + archive des fichiers Météo-France téléchargés par le flux (data/france/archive)
       - ./pyprod:/pyprod:ro    # composants de production écrits avec intersystems_pyprod
       - ./jupyter/start.sh:/merge/start-jupyter.sh:ro
+      - ./scripts:/scripts:ro   # bootstrap-iris.sh : déploie le contenu du dépôt à chaque (re)création du container (lancé par jupyter/start.sh)
       - iris-data:/iris
     ports:
       - "41972:1972"   # superserver

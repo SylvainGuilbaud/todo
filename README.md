@@ -34,6 +34,12 @@ Le même chemin en détail (flux, tables, mécanisme temps réel, chargement ini
 ./up.sh          # corrige les droits du volume (une fois), puis docker compose up -d
 ```
 
+**Redéploiement automatique.** Au démarrage d'un container neuf (volume vide compris), `iris-merge.cpf` crée bases, namespace, applications et
+audit, puis `scripts/bootstrap-iris.sh` (lancé par `jupyter/start.sh`, journal `/iris/bootstrap.log`) charge tout le reste : classes et tables
+Meteo (triggers, cubes, tests), flux pyprod et production (démarrage automatique), pivots et tableaux de bord, DSW + MDX2JSON, tâches planifiées
+(tests unitaires, purge des messages d'interop > 30 jours), puis construit les cubes s'ils sont vides. Chaque étape est idempotente
+(`BOOTSTRAP_FORCE=1` rejoue tout). Les **données** (observations, référentiels) ne sont pas dans le dépôt : voir `notebooks/` et `scripts/fetch_meteo.sh`.
+
 | Service | Adresse |
 |---|---|
 | Portail de gestion (HTTP / HTTPS auto-signé) | http://localhost:8480/csp/sys/UtilHome.csp · https://localhost:8443/csp/sys/UtilHome.csp |
