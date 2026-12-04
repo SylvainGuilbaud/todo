@@ -13,6 +13,12 @@ LOG=/iris/jupyter.log
       { python3 -m venv /iris/venv-tmp && /iris/venv-tmp/bin/pip install -q --target /iris/python intersystems_pyprod >> "$LOG" 2>&1; }
   fi
 
+  # pandas dans l'Embedded Python d'IRIS (notebook todo-perf-direct-vs-embedded : pandas exécuté côté serveur)
+  if [ ! -d /iris/python/pandas ]; then
+    echo "== installation de pandas dans /iris/python" >> "$LOG"
+    python3 -m pip install -q --break-system-packages --target /iris/python pandas >> "$LOG" 2>&1
+  fi
+
   if [ ! -x "$VENV/bin/jupyter-lab" ]; then
     echo "== installation de JupyterLab dans $VENV" >> "$LOG"
     python3 -m venv "$VENV" && "$VENV/bin/pip" install -q jupyterlab ipykernel pandas >> "$LOG" 2>&1

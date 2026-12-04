@@ -36,7 +36,7 @@ class CountrySpec:
     source_code: str = "NASAPOWER"  # Meteo.DataSource (doit exister dans meteo_model.DATA_SOURCES)
     source_label: str = "NASA POWER"
     api_url: str = NASA_POWER_URL
-    schedule: str = "START:*-*-*T08:00:00,STOP:*-*-*T08:30:00"   # une exécution par jour (heure du container) ; décaler d'un pays à l'autre
+    schedule: str = "START:*-*-*T10:00:00,STOP:*-*-*T10:30:00"   # une exécution par jour (heure du container), même fenêtre pour tous les flux quotidiens
     call_interval: int = 3600       # > fenêtre : l'adaptateur ne repasse pas avant la fermeture
     history_days: int = 60          # profondeur du premier chargement
     lag_days: int = 3               # retard de publication de la source (information)

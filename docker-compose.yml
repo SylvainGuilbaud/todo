@@ -9,6 +9,13 @@ services:
       - iris-data:/iris
     networks: [todo-net]
 
+  # Déploiement automatique du contenu du dépôt dans IRIS à chaque (re)création du container :
+  #   1. iris-merge.cpf (ISC_CPF_MERGE_FILE)  -> bases TODO_DATA/TODO_CODE, namespace TODO, ressources, applications web, audit système + événements utilisateur
+  #   2. command: --after start-jupyter.sh   -> lance, une fois IRIS prêt, scripts/bootstrap-iris.sh (journal : /iris/bootstrap.log) qui importe :
+  #        ./src     -> classes et tables Meteo (triggers CubeSync, cubes, tests), ZT, Todo.Prod, Todo.Kernel, PolyglotKernel, pivots et tableaux de bord
+  #        ./pyprod  -> flux d'interopérabilité (un fichier par pays, TodoMeteo, production TodoProduction ; démarrage automatique)
+  #        ./scripts -> tâches planifiées (tests unitaires, purge des messages d'interop > 30 jours), DSW + MDX2JSON, construction des cubes
+  #      Idempotent ; BOOTSTRAP_FORCE=1 rejoue tout. Les données (observations, référentiels) ne sont pas dans le dépôt.
   iris:
     image: containers.intersystems.com/intersystems/iris-community:latest-cd
     container_name: todo-iris
@@ -22,10 +29,10 @@ services:
       - ISC_DATA_DIRECTORY=/iris/data   # instance data (config, databases, journals) persisted in the volume
     volumes:
       - ./iris-merge.cpf:/merge/iris-merge.cpf:ro
-      - ./src:/src:ro
+      - ./src:/src:ro          # classes, pivots, tableaux de bord importés par bootstrap-iris.sh
       - ./notebooks:/notebooks
       - ./data:/data           # jeux de données météo (scripts/fetch_meteo.sh) + archive des fichiers Météo-France téléchargés par le flux (data/france/archive)
-      - ./pyprod:/pyprod:ro    # composants de production écrits avec intersystems_pyprod
+      - ./pyprod:/pyprod:ro    # flux d'interopérabilité écrits avec intersystems_pyprod, importés par bootstrap-iris.sh
       - ./jupyter/start.sh:/merge/start-jupyter.sh:ro
       - ./scripts:/scripts:ro   # bootstrap-iris.sh : déploie le contenu du dépôt à chaque (re)création du container (lancé par jupyter/start.sh)
       - iris-data:/iris

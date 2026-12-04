@@ -47,7 +47,7 @@ for g in "Meteo:Meteo.Observation" "ZT:ZT.Cty" "Todo/Prod:Todo.Prod.Connections"
   if need TODO "$(classexists "$cls")"; then
     log "1. classes : /src/$dir"
     os TODO <<OS
-set sc=\$system.OBJ.LoadDir("/src/$dir","ck",,1) write "$dir : ",\$select(sc:"OK",1:\$system.Status.GetErrorText(sc)),!
+set sc=\$system.OBJ.Import("/src/$dir","ck/recursive") write "$dir : ",\$select(sc:"OK",1:\$system.Status.GetErrorText(sc)),!
 OS
   fi
 done
@@ -79,7 +79,7 @@ dash="$(qsql TODO "SELECT COUNT(*) FROM %DeepSee_Dashboard.Definition WHERE full
 if [ "$FORCE" = 1 ] || [ "${dash:-0}" -lt 1 ]; then
   log "3. pivots et tableaux de bord"
   os TODO <<'OS'
-set sc=$system.OBJ.LoadDir("/src/Meteo/Analytics","ck",,0) write "Tableaux de bord : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Import("/src/Meteo/Analytics","ck") write "Tableaux de bord : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 OS
 fi
 

@@ -37,11 +37,11 @@ class MeteoConfig:
     FORECAST_DAYS = 7
 
     # Flux 2 : observations Météo-France -> Meteo.Observation
-    # Une fois par jour, dans la fenêtre 07:00-07:30 (heure du container) : une exécution, puis arrêt jusqu'au lendemain.
+    # Une fois par jour, dans la fenêtre 10:00-10:30 (heure du container) : une exécution, puis arrêt jusqu'au lendemain.
     # CallInterval > fenêtre : l'adaptateur ne repasse pas avant la fermeture. Les jours manqués sont rattrapés au passage suivant.
     MF_CALL_INTERVAL_SECONDS = 3600
     MF_DEPARTMENTS = "75,13,69,33,59,67,06,44"
-    MF_SCHEDULE = "START:*-*-*T07:00:00,STOP:*-*-*T07:30:00"
+    MF_SCHEDULE = "START:*-*-*T10:00:00,STOP:*-*-*T10:30:00"
 
     # Flux pays : un jeu BS / BP / BO par entrée de COUNTRIES (pyprod/countries.py) ; fenêtre horaire et villes propres à chaque pays
     COUNTRIES = COUNTRIES

@@ -1,7 +1,7 @@
 """Registre des pays alimentés par le flux générique ``country_flow`` (module ordinaire, sans dépendance à intersystems_pyprod).
 
 Pour ajouter un pays :
-  1. ajouter une ``CountrySpec`` à ``COUNTRIES`` ci-dessous (villes, fenêtre horaire décalée des autres pays) ;
+  1. ajouter une ``CountrySpec`` à ``COUNTRIES`` ci-dessous (villes, fenêtre horaire quotidienne 10:00-10:30) ;
   2. ``python3 scripts/new-country.py <CODE>`` génère ``pyprod/Todo<Prefix>.py`` (classes IRIS minces) ;
   3. ``scripts/pyprod-load.sh`` puis ``scripts/pyprod-director.sh update``.
 La production, les noms d'éléments et le chargement s'adaptent seuls.
@@ -10,7 +10,7 @@ from country_flow import CountrySpec
 
 INDIA = CountrySpec(
     code="IN", name="India", prefix="India",
-    schedule="START:*-*-*T08:00:00,STOP:*-*-*T08:30:00",
+    schedule="START:*-*-*T10:00:00,STOP:*-*-*T10:30:00",
     description="Observations quotidiennes de 12 grandes villes indiennes (NASA POWER) -> Meteo.Observation",
     cities={    # code court -> (nom, latitude, longitude, altitude m)
         "DEL": ("Delhi", 28.6139, 77.2090, 216),
@@ -30,7 +30,7 @@ INDIA = CountrySpec(
 
 BRAZIL = CountrySpec(
     code="BR", name="Brazil", prefix="Brazil",
-    schedule="START:*-*-*T09:00:00,STOP:*-*-*T09:30:00",
+    schedule="START:*-*-*T10:00:00,STOP:*-*-*T10:30:00",
     description="Observations quotidiennes de 10 grandes villes brésiliennes (NASA POWER) -> Meteo.Observation",
     cities={
         "SAO": ("São Paulo", -23.5505, -46.6333, 760),
@@ -48,7 +48,7 @@ BRAZIL = CountrySpec(
 
 JAPAN = CountrySpec(
     code="JP", name="Japan", prefix="Japan",
-    schedule="START:*-*-*T09:30:00,STOP:*-*-*T10:00:00",
+    schedule="START:*-*-*T10:00:00,STOP:*-*-*T10:30:00",
     description="Observations quotidiennes de 10 grandes villes japonaises (NASA POWER) -> Meteo.Observation",
     cities={
         "TYO": ("Tokyo", 35.6762, 139.6503, 40),
@@ -82,7 +82,7 @@ AUSTRALIA = CountrySpec(
 
 USA = CountrySpec(
     code="US", name="United States", prefix="Usa",
-    schedule="START:*-*-*T10:30:00,STOP:*-*-*T11:00:00",
+    schedule="START:*-*-*T10:00:00,STOP:*-*-*T10:30:00",
     description="Observations quotidiennes de 10 grandes villes américaines (NASA POWER) -> Meteo.Observation",
     cities={
         "NYC": ("New York", 40.7128, -74.0060, 10),

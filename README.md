@@ -21,7 +21,7 @@ Le même chemin en détail (flux, tables, mécanisme temps réel, chargement ini
   **Météo-France** (observations quotidiennes par station, data.gouv.fr) et **NASA POWER** (observations quotidiennes de 12 grandes villes indiennes). L'historique (CSV Météo-France, NOAA GHCN-Daily, NASA GISTEMP) et les
   référentiels administratifs (geo.api.gouv.fr) sont chargés une seule fois par le notebook `todo-load-meteo`.
 - **Flux d'interopérabilité au fil de l'eau** : la production `TodoMeteo` (écrite avec `intersystems_pyprod`) contient trois flux. Les **températures**
-  sont collectées **toutes les heures**, les **observations** **chaque jour** (France à 07:00, India à 08:00) ; chacun écrit directement dans les tables `Meteo.*` (hors messages).
+  sont collectées **toutes les heures**, les **observations** **chaque jour** (France à 10:00, India et les autres pays à 10:00) ; chacun écrit directement dans les tables `Meteo.*` (hors messages).
 - **Temps réel** : à chaque INSERT, UPDATE ou DELETE sur `Meteo.Temperature` et `Meteo.Observation`, un trigger met à jour **le fait correspondant du cube**
   (`Meteo.CubeSync`). Aucune synchronisation planifiée, aucune reconstruction : une donnée écrite par un flux est visible dans les cubes, donc dans les
   tableaux de bord, immédiatement. Le notebook `todo-cubes-temps-reel` en fait la démonstration.
@@ -202,8 +202,8 @@ communs sont dans `pyprod/meteo_names.py` :
 | Flux | Chaîne | Cadence | Destination |
 |---|---|---|---|
 | **Températures** (Open-Meteo) | `CityListAdapter` → `CityBS` → `CityWeatherBP` → `GeocodingBO` / `ForecastBO` / `TemperatureStoreBO` | toutes les heures | `Meteo.City`, `Meteo.Temperature` (`FORECAST`) |
-| **Observations** (Météo-France) | `MeteoFranceAdapter` → `MeteoFranceBS` → `ObservationBP` → `ObservationStoreBO` | chaque jour à 07:00 (fenêtre 07:00-07:30, heure du container) | `Meteo.Observation`, `Meteo.Station`, `Meteo.City` |
-| **Observations India** (NASA POWER) | `IndiaAdapter` → `IndiaBS` → `IndiaBP` → `IndiaStoreBO` (`pyprod/TodoIndia.py`) | chaque jour à 08:00 (fenêtre 08:00-08:30) | `Meteo.Observation`, `Meteo.Station` (source `NASAPOWER`, pays `IN`) |
+| **Observations** (Météo-France) | `MeteoFranceAdapter` → `MeteoFranceBS` → `ObservationBP` → `ObservationStoreBO` | chaque jour à 10:00 (fenêtre 10:00-10:30, heure du container) | `Meteo.Observation`, `Meteo.Station`, `Meteo.City` |
+| **Observations India** (NASA POWER) | `IndiaAdapter` → `IndiaBS` → `IndiaBP` → `IndiaStoreBO` (`pyprod/TodoIndia.py`) | chaque jour à 10:00 (fenêtre 10:00-10:30) | `Meteo.Observation`, `Meteo.Station` (source `NASAPOWER`, pays `IN`) |
 
 - Le flux quotidien télécharge le fichier « latest » de chaque département (data.gouv.fr), ne retient que les observations absentes de
   `Meteo.Observation` et les insère ; les nouveaux postes créent leur station et leur ville. Il est idempotent et rattrape les jours manqués.
