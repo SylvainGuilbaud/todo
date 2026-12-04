@@ -4,3 +4,4 @@ __pycache__/
 webgateway/certs/cert.key
 generated/
 data/*/archive/
+notebooks/perf-results-*.json
