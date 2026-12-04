@@ -45,6 +45,7 @@ Meteo (triggers, cubes, tests), flux pyprod et production (démarrage automatiqu
 | Portail de gestion (HTTP / HTTPS auto-signé) | http://localhost:8480/csp/sys/UtilHome.csp · https://localhost:8443/csp/sys/UtilHome.csp |
 | Superserveur IRIS | `localhost:41972` |
 | JupyterLab (kernels dans le container) | http://localhost:8889/lab?token=todo |
+| Grafana · Prometheus · Loki (voir *Observabilité*) | http://localhost:43000 · http://localhost:49090 · http://localhost:43100 |
 
 Identifiants par défaut : `_SYSTEM` / `SYS`. Les données sont dans le volume `iris-data` (monté sur `/iris`).
 
@@ -262,6 +263,43 @@ scripts/load-dashboards.sh               # charge le dossier « Meteo » dans IR
   (il exigeait des paires nom / valeur, d'où une colonne en double dans le tableau) et pour accepter une légende de couleurs avec valeurs négatives.
 - Portail IRIS : http://localhost:8480/csp/todo/_DeepSee.UserPortal.Home.zen
 
+
+## Observabilité (`monitoring/`)
+
+Pile Prometheus + Loki + Grafana démarrée avec le reste (`./up.sh`) ; tout est provisionné, rien à configurer.
+
+| Service | Adresse | Rôle |
+|---|---|---|
+| Grafana | http://localhost:43000 (`admin` / `admin`, lecture anonyme) | dossier « TODO » : 4 tableaux de bord |
+| Prometheus | http://localhost:49090 | scrape de `iris:52773/api/monitor/metrics` toutes les 15 s |
+| Loki | http://localhost:43100 | `messages.log`, collecté par Grafana Alloy (volume `iris-data` en lecture seule) |
+
+Ports choisis hors de ceux déjà utilisés (ils sont liés à `127.0.0.1`).
+
+**Métriques IRIS.**
+- *Système* (`iris_*`) et *interopérabilité* (`iris_interop_*` : composants par statut, messages, erreurs, files, inactivité) : l'interopérabilité
+  est activée dans le namespace TODO par `Ens.Util.Statistics.EnableSAMForNamespace` (appelée par `Meteo.Metrics.Install`, étape 8 de `bootstrap-iris.sh`).
+- *Applicatives* (`todo_*`) : calculées chaque minute dans TODO par la tâche planifiée `Meteo.MetricsTask` → `Meteo.Metrics.Refresh`, consignées dans
+  `^IRIS.Temp.MeteoMetrics` et publiées par `TodoSAM.Metrics` (`src/TodoSAM/`, compilée dans `%SYS`, enregistrée par `SYS.Monitor.SAM.Config.AddApplicationClass`).
+  Cette indirection existe parce que l'API de métriques s'exécute sans authentification et ne voit que `%SYS` : on n'élargit pas ses droits.
+
+| Métrique | Contenu |
+|---|---|
+| `todo_flow_messages_day{id,status}` | messages des 24 h glissantes par composant cible et statut (`Ens.MessageHeader`) |
+| `todo_flow_last_message_timestamp_seconds{id}` | date du dernier message par composant |
+| `todo_flow_log_events_hour{id,level}` | avertissements / erreurs du journal d'événements sur 1 h (`Ens_Util.Log`) |
+| `todo_temperature_rows{id}`, `…_rows_written_day{id}` | lignes de `Meteo.Temperature` par origine (`FORECAST`, `OBSERVATION`), et écrites sur 24 h |
+| `todo_temperature_last_run_timestamp_seconds{id}`, `…_last_date_timestamp_seconds{id}` | dernière collecte (`RunAt`) et dernier jour couvert (`ForecastDate`) |
+| `todo_temperature_last_forecast_cities`, `…_rows`, `…_celsius{id}` | dernière collecte FORECAST : villes, lignes, température min / moyenne / max |
+| `todo_observation_rows`, `todo_observation_last_date_timestamp_seconds` | volume et fraîcheur de `Meteo.Observation` |
+| `todo_reference_rows{id}` | taille des référentiels (Country, Region, Department, City, Station, DataSource) |
+| `todo_collect_seconds`, `todo_metrics_collect_timestamp_seconds`, `todo_metrics_errors{id}` | santé du calcul des métriques |
+
+**Tableaux de bord** (générés par `python3 monitoring/grafana/gen_dashboards.py`, JSON versionnés dans `monitoring/grafana/dashboards/`) :
+`IRIS – Système`, `IRIS – Flux d'interopérabilité`, `Météo – Tables Temperature et Observation`, `IRIS – Journaux (messages.log)`.
+
+**Journaux.** `monitoring/alloy/config.alloy` assemble les messages multi-lignes de `messages.log`, lit l'horodatage (heure locale du container) et pose
+les labels `level` (`info`, `warning`, `severe`, `fatal`) et `category` (`Utility.Event`, `Generic.Event`, `Database.*`…).
 
 ## Autres fichiers
 

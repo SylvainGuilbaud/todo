@@ -14,7 +14,7 @@ services:
   #   2. command: --after start-jupyter.sh   -> lance, une fois IRIS prêt, scripts/bootstrap-iris.sh (journal : /iris/bootstrap.log) qui importe :
   #        ./src     -> classes et tables Meteo (triggers CubeSync, cubes, tests), ZT, Todo.Prod, Todo.Kernel, PolyglotKernel, pivots et tableaux de bord
   #        ./pyprod  -> flux d'interopérabilité (un fichier par pays, TodoMeteo, production TodoProduction ; démarrage automatique)
-  #        ./scripts -> tâches planifiées (tests unitaires, purge des messages d'interop > 30 jours), DSW + MDX2JSON, construction des cubes
+  #        ./scripts -> tâches planifiées (tests unitaires, purge des messages d'interop > 30 jours), DSW + MDX2JSON, construction des cubes, métriques Prometheus (étape 8)
   #      Idempotent ; BOOTSTRAP_FORCE=1 rejoue tout. Les données (observations, référentiels) ne sont pas dans le dépôt.
   iris:
     image: containers.intersystems.com/intersystems/iris-community:latest-cd
@@ -55,8 +55,80 @@ services:
       - ./webgateway/CSP.ini:/opt/webgateway/bin/CSP.ini
     networks: [todo-net]
 
+  # ---------------------------------------------------------------------------------------------------------------------------
+  # Observabilité (voir monitoring/) : Prometheus (métriques IRIS) + Loki/Alloy (messages.log) + Grafana (tableaux de bord TODO)
+  #   Grafana    http://localhost:43000   (admin / admin ; lecture anonyme activée)   dossier « TODO » : dashboards provisionnés
+  #   Prometheus http://localhost:49090   scrape de iris:52773/api/monitor/metrics (système, iris_interop_*, todo_* applicatives)
+  #   Loki       http://localhost:43100   logs de messages.log, collectés par Alloy (volume iris-data en lecture seule)
+  # ---------------------------------------------------------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: todo-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:49090:9090"
+    networks: [todo-net]
+
+  loki:
+    image: grafana/loki:latest
+    container_name: todo-loki
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "127.0.0.1:43100:3100"
+    networks: [todo-net]
+
+  # Lit messages.log d'IRIS (multi-lignes, horodatage, gravité, catégorie en labels) et l'envoie à Loki
+  alloy:
+    image: grafana/alloy:latest
+    container_name: todo-alloy
+    depends_on: [loki]
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - iris-data:/iris:ro      # /iris/data/mgr/messages.log
+      - alloy-data:/var/lib/alloy/data
+    networks: [todo-net]
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: todo-grafana
+    depends_on: [prometheus, loki]
+    environment:
+      - TZ=Europe/Paris
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/iris-overview.json
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:43000:3000"
+    networks: [todo-net]
+
 volumes:
   iris-data:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:
 
 networks:
   todo-net:

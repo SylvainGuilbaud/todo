@@ -13,6 +13,7 @@
 #   5. tâches planifiées : tests unitaires horaires, purge des messages d'interop (> 30 jours)
 #   6. démarrage de la production + démarrage automatique
 #   7. construction des cubes (seulement s'ils sont vides)
+#   8. observabilité : métriques d'interopérabilité + métriques applicatives pour Prometheus (voir monitoring/)
 # Les DONNÉES (observations, référentiels) ne viennent pas du dépôt : voir notebooks/ et scripts/fetch_meteo.sh.
 # Journal : /iris/bootstrap.log
 set -u
@@ -126,4 +127,16 @@ set sc=##class(%DeepSee.Utils).%BuildCube("$cube",1,1) write "$cube : ",\$select
 OS
   fi
 done
+# --- 8. métriques Prometheus : interopérabilité (iris_interop_*) + applicatives (todo_*), tâche de rafraîchissement, classe SAM dans %SYS
+log "8. métriques Prometheus"
+if need TODO "$(classexists Meteo.Metrics)"; then
+  os TODO <<'OS'
+set sc=$system.OBJ.Load("/src/Meteo/Metrics.cls","ck") write "Meteo.Metrics : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Load("/src/Meteo/MetricsTask.cls","ck") write "Meteo.MetricsTask : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+OS
+fi
+os TODO <<OS
+set sc=##class(Meteo.Metrics).Install(\$select("$FORCE"=1:1,1:0))
+write "Métriques d'interopérabilité + applicatives : ",\$select(sc:"OK",1:\$system.Status.GetErrorText(sc)),!
+OS
 log "terminé"

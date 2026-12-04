@@ -21,6 +21,8 @@ ClassMethod Type(pClass As %String) As %String
 
 ClassMethod Emit(pClass As %String, pName As %String, pData As %String)
 {
+	// compteur cumulé des écritures par table et opération (^Meteo.Stats, persistant) : exposé en métrique todo_table_writes_total (Meteo.Metrics)
+	Do $INCREMENT(^Meteo.Stats(pClass,pName))
 	Try {
 		Do $SYSTEM.Security.Audit(..#SOURCE,..Type(pClass),pName,$EXTRACT(pData,1,..#MAXDATA),pName_" "_pClass)
 	} Catch ex {

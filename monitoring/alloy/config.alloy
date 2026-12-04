@@ -1,0 +1,60 @@
+// Grafana Alloy : lit messages.log d'IRIS (volume iris-data monté en lecture seule sur /iris) et l'envoie à Loki.
+// Format d'une ligne :  12/04/26-17:47:19:365 (52140) 0 [Utility.Event] message...
+//   date jj/mm/aa-hh:mm:ss:mmm (heure locale du container, Europe/Paris) · (pid) · gravité · [catégorie] · texte
+// Gravité : 0 info · 1 warning · 2 severe · 3 fatal. Les lignes sans horodatage (suite d'un message) sont rattachées au message précédent.
+
+local.file_match "iris" {
+  path_targets = [{
+    __path__ = "/iris/data/mgr/messages.log",
+    job      = "iris",
+    filename = "messages.log",
+  }]
+}
+
+loki.source.file "iris" {
+  targets       = local.file_match.iris.targets
+  forward_to    = [loki.process.iris.receiver]
+  tail_from_end = false
+}
+
+loki.process "iris" {
+  stage.multiline {
+    firstline     = "^\\d{2}/\\d{2}/\\d{2}-\\d{2}:\\d{2}:\\d{2}:\\d{3} "
+    max_wait_time = "3s"
+  }
+
+  stage.regex {
+    expression = "^(?P<date>\\d{2}/\\d{2}/\\d{2})-(?P<time>\\d{2}:\\d{2}:\\d{2}):(?P<ms>\\d{3}) \\((?P<pid>\\d+)\\) (?P<sev>\\d) \\[(?P<category>[^\\]]+)\\]"
+  }
+
+  stage.template {
+    source   = "ts"
+    template = "{{ .date }} {{ .time }}.{{ .ms }}"
+  }
+
+  stage.timestamp {
+    source   = "ts"
+    format   = "01/02/06 15:04:05.000"
+    location = "Europe/Paris"
+  }
+
+  stage.template {
+    source   = "level"
+    template = "{{ if eq .sev \"0\" }}info{{ else if eq .sev \"1\" }}warning{{ else if eq .sev \"2\" }}severe{{ else }}fatal{{ end }}"
+  }
+
+  stage.labels {
+    values = {
+      level    = "",
+      category = "",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
