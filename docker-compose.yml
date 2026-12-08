@@ -55,6 +55,25 @@ services:
       - ./webgateway/CSP.ini:/opt/webgateway/bin/CSP.ini
     networks: [todo-net]
 
+  # Application Angular de démonstration (tableaux de bord DeepSee via l'API REST %DeepSee.REST.v3), en complément de DSW : http://localhost:4200
+  # Image construite depuis ./analytics-ui ; nginx relaie /api vers la web gateway.
+  analytics-ui:
+    build: ./analytics-ui
+    container_name: todo-analytics-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4200:80"
+    networks: [todo-net]
+
+  # Carte du monde (nouvelle application Angular, indépendante des tableaux de bord DeepSee : cubes + MDX seulement) : http://localhost:4201
+  map-ui:
+    build: ./map-ui
+    container_name: todo-map-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4201:80"
+    networks: [todo-net]
+
   # ---------------------------------------------------------------------------------------------------------------------------
   # Observabilité (voir monitoring/) : Prometheus (métriques IRIS) + Loki/Alloy (messages.log) + Grafana (tableaux de bord TODO)
   #   Grafana    http://localhost:43000   (admin / admin ; lecture anonyme activée)   dossier « TODO » : dashboards provisionnés

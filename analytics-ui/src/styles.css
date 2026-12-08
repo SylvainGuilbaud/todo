@@ -1,0 +1,6 @@
+:root { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #222; }
+body { margin: 0; background: #f2f4f7; }
+h1, h2 { margin: 0 0 .8rem; }
+.error { color: #b00020; }
+.muted { color: #667; }
+button, select, input { font: inherit; }

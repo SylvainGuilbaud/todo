@@ -25,6 +25,9 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="TempMinRecord" displayName="Température min record (°C)" sourceProperty="TempMin" aggregate="MIN" type="number" scale="1"/>
   <measure name="TempCourante" displayName="Température à la collecte (°C)" sourceProperty="CurrentTemp" aggregate="AVG" type="number" scale="1"/>
   <measure name="Population" displayName="Population de la ville" sourceProperty="City.Population" aggregate="AVG" type="integer"/>
+  <!-- Coordonnées de la ville (moyenne sur une ville = sa valeur) : positionnement des villes sur la carte de l'application map-ui -->
+  <measure name="Latitude" displayName="Latitude de la ville" sourceProperty="City.Latitude" aggregate="AVG" type="number" scale="5"/>
+  <measure name="Longitude" displayName="Longitude de la ville" sourceProperty="City.Longitude" aggregate="AVG" type="number" scale="5"/>
 
   <!-- Origine : OBSERVATION (fichiers) ou FORECAST (production) -->
   <dimension name="Origine" displayName="Origine" sourceProperty="Origin" hasAll="true" allCaption="Toutes les origines">

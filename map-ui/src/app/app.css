@@ -1,0 +1,8 @@
+header { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.2rem; background: #1f3a5f; color: #fff; }
+.brand { color: #fff; text-decoration: none; font-weight: 600; }
+nav { display: flex; gap: .3rem; margin-right: auto; margin-left: 1rem; }
+nav a { color: #fffc; text-decoration: none; padding: .2rem .7rem; border-radius: 4px; }
+nav a.on { background: #fff3; color: #fff; }
+.who { opacity: .8; font-size: .9rem; }
+header button { background: transparent; color: #fff; border: 1px solid #fff8; border-radius: 4px; padding: .25rem .7rem; cursor: pointer; }
+main { padding: 1.2rem; max-width: 1500px; margin: 0 auto; }

@@ -1,0 +1,8 @@
+<header>
+  <a routerLink="/" class="brand">TODO · Tableaux de bord</a>
+  @if (auth.user(); as user) {
+    <span class="who">{{ user }} · {{ auth.namespace() }}</span>
+    <button type="button" (click)="logout()">Déconnexion</button>
+  }
+</header>
+<main><router-outlet /></main>

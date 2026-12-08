@@ -45,6 +45,8 @@ Meteo (triggers, cubes, tests), flux pyprod et production (démarrage automatiqu
 | Portail de gestion (HTTP / HTTPS auto-signé) | http://localhost:8480/csp/sys/UtilHome.csp · https://localhost:8443/csp/sys/UtilHome.csp |
 | Superserveur IRIS | `localhost:41972` |
 | JupyterLab (kernels dans le container) | http://localhost:8889/lab?token=todo |
+| Analytics UI (Angular, démo : tableaux de bord DeepSee via l'API REST) | http://localhost:4200 |
+| Carte (Angular, cubes + MDX, sans tableaux de bord DeepSee) | http://localhost:4201 |
 | Grafana · Prometheus · Loki (voir *Observabilité*) | http://localhost:43000 · http://localhost:49090 · http://localhost:43100 |
 
 Identifiants par défaut : `_SYSTEM` / `SYS`. Les données sont dans le volume `iris-data` (monté sur `/iris`).
@@ -262,6 +264,8 @@ scripts/load-dashboards.sh               # charge le dossier « Meteo » dans IR
   L'addon `worldMap` de DSW est corrigé à l'installation (`scripts/patch-dsw-worldmap.py`) pour lire les noms de pays dans les libellés de lignes
   (il exigeait des paires nom / valeur, d'où une colonne en double dans le tableau) et pour accepter une légende de couleurs avec valeurs négatives.
 - Portail IRIS : http://localhost:8480/csp/todo/_DeepSee.UserPortal.Home.zen
+- Application Angular `analytics-ui/` (API REST `%DeepSee.REST.v3`, en complément de DSW qui reste disponible sur /dsw) : démarrée avec la stack (service `analytics-ui` du compose) → http://localhost:4200 ; en développement : `cd analytics-ui && npm install && npm start` (voir [analytics-ui/README.md](analytics-ui/README.md)), conservée comme démonstration.
+- Application `map-ui/` : cartes interactives — **Monde** (aplat par pays) et **France** (villes sur le fond des départements : observations ● et prévisions ◯ d'un jour choisi, historique de la ville au clic) — (zoom, classement, courbes du pays ou de la ville choisis). Elle n'utilise **ni tableaux de bord ni portlets DeepSee** : uniquement les cubes (`MeteoObservation`, `MeteoTemperature`), `Info/FilterMembers` et des requêtes MDX (`Data/MDXExecute`). Démarrée avec la stack → http://localhost:4201 ; en développement : `cd map-ui && npm install && npm start` (port 4200 ; `ng serve --port 4201` si `analytics-ui` tourne déjà).
 
 
 ## Observabilité (`monitoring/`)

@@ -27,6 +27,9 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="PrecipitationsMoy" displayName="Précipitations moyennes par jour (mm)" sourceProperty="PrecipMm" aggregate="AVG" type="number" scale="1"/>
   <measure name="Vent" displayName="Vent moyen (m/s)" sourceProperty="WindAvg" aggregate="AVG" type="number" scale="1"/>
   <measure name="Population" displayName="Population de la ville" sourceProperty="Station.City.Population" aggregate="AVG" type="integer"/>
+  <!-- Coordonnées de la ville de la station (moyenne sur une ville = sa valeur) : positionnement sur la carte de l'application map-ui -->
+  <measure name="Latitude" displayName="Latitude de la ville" sourceProperty="Station.City.Latitude" aggregate="AVG" type="number" scale="5"/>
+  <measure name="Longitude" displayName="Longitude de la ville" sourceProperty="Station.City.Longitude" aggregate="AVG" type="number" scale="5"/>
 
   <!-- Temps : année > mois > jour, et mois de l'année pour comparer les saisons d'une année à l'autre -->
   <dimension name="Date" displayName="Date" sourceProperty="ObsDate" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">

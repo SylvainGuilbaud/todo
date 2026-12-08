@@ -1,0 +1,12 @@
+<header>
+  <a routerLink="/" class="brand">TODO · Carte</a>
+  @if (auth.user(); as user) {
+    <nav>
+      <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">Monde</a>
+      <a routerLink="/france" routerLinkActive="on">France</a>
+    </nav>
+    <span class="who">{{ user }} · {{ auth.namespace() }}</span>
+    <button type="button" (click)="logout()">Déconnexion</button>
+  }
+</header>
+<main><router-outlet /></main>
