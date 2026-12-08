@@ -93,6 +93,7 @@ Sur un volume existant, `CreateEvent` n'est pas rejoué : les six événements o
 | `todo-embedded-python` | `.venv`, code envoyé dans IRIS (`%%iris_py`) | comparatif SQLAlchemy / DB-API / client natif / Embedded |
 | `todo-embedded-direct` | JupyterLab du container | `import iris` sans connexion |
 | `todo-index-selectivity` | JupyterLab du container | sélectivité des propriétés et recommandation des index bitmap, temps de requêtes |
+| `todo-analyse-performances` | JupyterLab du container | active les statistiques SQL et d'interopérabilité, puis identifie les responsables des pics (processus, requêtes SQL, tâches planifiées, flux) avec graphiques |
 | `todo-cubes-temps-reel` | JupyterLab du container | prouve la mise à jour en temps réel des cubes : insère des données aberrantes sur Paris, les constate dans les cubes (graphiques), puis les supprime et vérifie le retour à la normale |
 | `todo-tests-unitaires` | JupyterLab du container | joue un scénario de tests unitaires : provoque 9 types d'erreurs (structure et données), constate leur détection, puis restaure et vérifie le retour au vert |
 | `todo-unittest-portail` | JupyterLab du container | lance le même scénario comme **vrai test %UnitTest** (`Meteo.Test.Scenario`) : résultats dans le portail %UnitTest d'IRIS et traces des erreurs détectées (tableau, graphique, journal d'un scénario) |

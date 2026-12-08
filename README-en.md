@@ -85,6 +85,7 @@ On an existing volume, `CreateEvent` is not replayed: the six events were create
 | `todo-embedded-python` | `.venv`, code sent to IRIS (`%%iris_py`) | comparison of SQLAlchemy / DB-API / native client / Embedded |
 | `todo-embedded-direct` | container JupyterLab | `import iris` without any connection |
 | `todo-index-selectivity` | container JupyterLab | property selectivity and bitmap index recommendation, query timings |
+| `todo-analyse-performances` | container JupyterLab | enables SQL and interoperability statistics, then identifies what causes load peaks (processes, SQL queries, scheduled tasks, flows) with charts |
 | `todo-cubes-temps-reel` | container JupyterLab | proves the cubes are updated in real time: inserts outlier data for Paris, shows it in the cubes (charts), then deletes it and checks everything is back to normal |
 | `todo-tests-unitaires` | container JupyterLab | plays a unit-test scenario: provokes 9 kinds of errors (structure and data), shows they are detected, then restores and checks the return to green |
 | `todo-unittest-portail` | container JupyterLab | runs the same scenario as a **real %UnitTest test** (`Meteo.Test.Scenario`): results in the IRIS %UnitTest portal and traces of the detected errors (table, chart, log of one scenario) |
