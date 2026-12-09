@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 490" width="800" height="490" font-family="Helvetica,Arial,sans-serif">
+<title>RPO, RTO et MTPD / DMIA : niveau de service en fonction du temps</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+<rect width="800" height="490" fill="white"/>
+<line x1="80" y1="360" x2="80" y2="50" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="50" y1="340" x2="750" y2="340" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="66" y="230.0" font-size="12.5" font-weight="bold" fill="#333" text-anchor="middle" transform="rotate(-90 66 230.0)">niveau de service</text>
+<text x="745" y="358" font-size="12.5" font-weight="bold" fill="#333" text-anchor="end">temps</text>
+<polyline points="84,120 300,120" fill="none" stroke="#6fdc4a" stroke-width="5"/>
+<polyline points="300,120 300,340" fill="none" stroke="#e03a2a" stroke-width="5"/>
+<polyline points="300,340 430,340" fill="none" stroke="#e03a2a" stroke-width="5"/>
+<polyline points="430,340 510,230" fill="none" stroke="#e8772e" stroke-width="5"/>
+<polyline points="510,230 575,230" fill="none" stroke="#f2c14e" stroke-width="5"/>
+<polyline points="575,230 650,120" fill="none" stroke="#c6ee4a" stroke-width="5"/>
+<polyline points="650,120 735,120" fill="none" stroke="#6fdc4a" stroke-width="5"/>
+<text x="542.5" y="212" font-size="12.5" text-anchor="middle" fill="#8a6d1b" font-weight="bold">service dégradé</text>
+<text x="790" y="104" font-size="12.5" text-anchor="end" fill="#3d7d54" font-weight="bold">service pleinement opérationnel</text>
+<rect x="268" y="58" width="64" height="26" rx="3" fill="#e03a2a" stroke="#7a1d14"/>
+<text x="300" y="76" font-size="13" font-weight="bold" text-anchor="middle" fill="white">incident</text>
+<line x1="170" y1="80" x2="170" y2="380" stroke="#333" stroke-dasharray="3 3"/>
+<text x="170" y="58" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">dernière sauvegarde</text>
+<text x="170" y="73" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">utilisable</text>
+<line x1="170" y1="262" x2="300" y2="262" stroke="#c98a1b" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="235.0" y="284" font-size="13" text-anchor="middle" fill="#c98a1b" font-weight="bold">PDMA / RPO</text>
+<text x="235.0" y="299" font-size="11" text-anchor="middle" fill="#c98a1b">données perdues</text>
+<line x1="510" y1="230" x2="510" y2="380" stroke="#333" stroke-dasharray="3 3"/>
+<line x1="300" y1="370" x2="510" y2="370" stroke="#3b6ea5" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="405.0" y="392" font-size="13" text-anchor="middle" fill="#3b6ea5" font-weight="bold">RTO</text>
+<text x="405.0" y="406" font-size="11" text-anchor="middle" fill="#3b6ea5">durée d'indisponibilité</text>
+<line x1="610" y1="200" x2="610" y2="430" stroke="#c0504d" stroke-dasharray="6 4" stroke-width="1.8"/>
+<text x="618" y="416" font-size="12" text-anchor="start" fill="#c0504d" font-weight="bold">dommage grave</text>
+<line x1="300" y1="424" x2="610" y2="424" stroke="#c0504d" stroke-width="1.8" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="455.0" y="444" font-size="13" text-anchor="middle" fill="#c0504d" font-weight="bold">MTPD / DMIA</text>
+<text x="455.0" y="458" font-size="11" text-anchor="middle" fill="#c0504d">interruption maximale admissible</text>
+<text x="440" y="490" font-size="12" text-anchor="middle" fill="#333">Objectifs à respecter : RPO ≤ perte tolérée, RTO ≤ MTPD / DMIA</text>
+</svg>

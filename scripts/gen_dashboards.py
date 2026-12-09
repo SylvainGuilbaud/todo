@@ -24,6 +24,7 @@ MOIS = "[MoisAnnee].[H1].[MoisDeLAnnee]"
 SOURCE = "[Source].[H1].[Source]"
 ORIGINE = "[Origine].[H1].[Origine]"
 OBS, TEMP = "METEOOBSERVATION", "METEOTEMPERATURE"
+TOP_VILLES_DETAIL = 30   # villes du tableau « par ville et par jour » du tableau de bord Prévisions (plus large que les graphiques)
 TOP_VILLES = 10          # villes affichées par défaut (les plus peuplées) tant qu'aucun filtre Ville n'est choisi
 
 
@@ -47,10 +48,10 @@ def members(level):
     return f"{level}.Members"
 
 
-def top_villes(level=VILLE, with_measure=None):
+def top_villes(level=VILLE, with_measure=None, head=None):
     """Les villes les plus peuplées (mesure Population) ; un filtre Ville les remplace par la sélection.
     with_measure : ne garde que les villes qui ont une valeur pour cette mesure (ex. le vent, absent de beaucoup de postes)."""
-    row = dict(spec=members(level), head=TOP_VILLES, order="[Measures].[Population]")
+    row = dict(spec=members(level), head=head or TOP_VILLES, order="[Measures].[Population]")
     if with_measure:
         row["where"] = f"[Measures].[{with_measure}]>0"
     return row
@@ -252,9 +253,12 @@ def main():
     jour = dict(spec=members(JOUR))
     pivots["Previsions_TempMax"] = pivot("Previsions_TempMax", TEMP, [jour], [villes, measure("TempMax")], prev, "Température max prévue par jour")
     pivots["Previsions_TempMin"] = pivot("Previsions_TempMin", TEMP, [jour], [villes, measure("TempMin")], prev, "Température min prévue par jour")
-    pivots["Previsions_Courante"] = pivot("Previsions_Courante", TEMP, [villes], [measure("TempCourante")], prev,
+    # Les 10 villes les plus peuplées (TOPCOUNT), puis tri décroissant par température : un « head » après un « order » garderait
+    # les 10 villes les plus chaudes de toute la France, et non les 10 plus peuplées triées par température.
+    villes_triees = dict(spec=f"TOPCOUNT({members(VILLE)},{TOP_VILLES},[Measures].[Population])", order="[Measures].[TempCourante]")
+    pivots["Previsions_Courante"] = pivot("Previsions_Courante", TEMP, [villes_triees], [measure("TempCourante")], prev,
                                           "Température à la dernière collecte")
-    pivots["Previsions_Detail"] = pivot("Previsions_Detail", TEMP, [villes],
+    pivots["Previsions_Detail"] = pivot("Previsions_Detail", TEMP, [top_villes(head=TOP_VILLES_DETAIL)],
                                         [dict(spec=members(JOUR)), dict(spec="[Measures].[TempMax]", text="TempMax")], prev,
                                         "Température max prévue par ville et par jour")
     f_prev = [(VILLE, "Ville"), (DEPARTEMENT, "Département"), (REGION, "Région")]
@@ -262,8 +266,8 @@ def main():
                                          "Prévisions Open-Meteo collectées par la production TodoMeteo (cube MeteoTemperature, origine FORECAST).", [
         Widget("TempMax", "Température max prévue (°C)", "Previsions_TempMax", "line", 0, 0, 5, 6, filters=f_prev),
         Widget("TempMin", "Température min prévue (°C)", "Previsions_TempMin", "line", 0, 6, 5, 6),
-        Widget("Courante", "Température à la dernière collecte (°C)", "Previsions_Courante", "bar", 5, 0, 4, 5),
-        Widget("Detail", "Température max prévue par ville et par jour", "Previsions_Detail", "pivot", 5, 5, 4, 7),
+        Widget("Courante", "Température à la dernière collecte (°C)", "Previsions_Courante", "bar", 5, 0, 4, 12),
+        Widget("Detail", "Température max prévue par ville et par jour", "Previsions_Detail", "pivot", 9, 0, 10, 12),
     ])
 
     # ======================================================================================================================

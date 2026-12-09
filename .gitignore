@@ -7,3 +7,4 @@ data/*/archive/
 backups/
 
 notebooks/perf-results-*.json
+docs/docs-md

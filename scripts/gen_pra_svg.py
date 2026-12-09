@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Génère les schémas d'architecture de PRA-IRIS-generique.md dans docs/pra/ (SVG).
+
+    python3 scripts/gen_pra_svg.py
+"""
+from html import escape
+from pathlib import Path
+
+OUT = Path(__file__).resolve().parent.parent / "docs" / "pra"
+COL = {"iris": ("#dbe8f7", "#3b6ea5"), "sauv": ("#fdeccb", "#c98a1b"), "dr": ("#dff0e3", "#4f9d69"),
+       "arb": ("#eee", "#777"), "cli": ("#fff", "#555"), "imm": ("#f6dcdc", "#c0504d")}
+
+
+class Svg:
+    def __init__(self, w, h):
+        self.w, self.h, self.p = w, h, []
+
+    def site(self, x, y, w, h, label):
+        self.p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="#f7f8fa" stroke="#aab" stroke-dasharray="6 4"/>')
+        self.p.append(f'<text x="{x + 12}" y="{y + 20}" font-size="12" fill="#667" font-weight="bold">{escape(label)}</text>')
+
+    def box(self, x, y, w, h, lines, kind="iris"):
+        fill, stroke = COL[kind]
+        self.p.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.6"/>')
+        n = len(lines)
+        for i, t in enumerate(lines):
+            yy = y + h / 2 + (i - (n - 1) / 2) * 16 + 4
+            wt = "bold" if i == 0 else "normal"
+            self.p.append(f'<text x="{x + w / 2}" y="{yy}" font-size="12.5" text-anchor="middle" font-weight="{wt}" fill="#222">{escape(t)}</text>')
+
+    def arrow(self, x1, y1, x2, y2, label="", dashed=False, both=False, color="#444", lx=0, ly=-6):
+        dash = ' stroke-dasharray="7 5"' if dashed else ""
+        ms = ' marker-start="url(#a)"' if both else ""
+        self.p.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="1.8"{dash} marker-end="url(#a)"{ms}/>')
+        if label:
+            self.p.append(f'<text x="{(x1 + x2) / 2 + lx}" y="{(y1 + y2) / 2 + ly}" font-size="11.5" text-anchor="middle" fill="{color}">{escape(label)}</text>')
+
+    def save(self, name, title):
+        body = "\n".join(self.p)
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {self.h}" width="{self.w}" height="{self.h}" '
+               f'font-family="Helvetica,Arial,sans-serif">\n<title>{escape(title)}</title>\n'
+               f'<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
+               f'<path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>\n<rect width="{self.w}" height="{self.h}" fill="white"/>\n{body}\n</svg>\n')
+        (OUT / name).write_text(svg)
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    W = 760
+
+    # 0. RPO / RTO / MTPD : niveau de service en fonction du temps
+    s = Svg(800, 490)
+    ax, ay, top, full = 80, 340, 50, 120      # origine des axes, haut de l'axe, niveau de service nominal
+    xb, xi, xr0, xd, xd2, xf, xend = 170, 300, 430, 510, 575, 650, 735   # sauvegarde, incident, début de reprise, service dégradé...
+    xm = 610                                  # limite MTPD / DMIA
+    P = s.p.append
+    P(f'<line x1="{ax}" y1="{ay + 20}" x2="{ax}" y2="{top}" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>')
+    P(f'<line x1="{ax - 30}" y1="{ay}" x2="750" y2="{ay}" stroke="#333" stroke-width="1.8" marker-end="url(#a)"/>')
+    P(f'<text x="{ax - 14}" y="{(full + ay) / 2}" font-size="12.5" font-weight="bold" fill="#333" text-anchor="middle" '
+      f'transform="rotate(-90 {ax - 14} {(full + ay) / 2})">niveau de service</text>')
+    P(f'<text x="745" y="{ay + 18}" font-size="12.5" font-weight="bold" fill="#333" text-anchor="end">temps</text>')
+    # courbe du niveau de service
+    P(f'<polyline points="{ax + 4},{full} {xi},{full}" fill="none" stroke="#6fdc4a" stroke-width="5"/>')
+    P(f'<polyline points="{xi},{full} {xi},{ay}" fill="none" stroke="#e03a2a" stroke-width="5"/>')
+    P(f'<polyline points="{xi},{ay} {xr0},{ay}" fill="none" stroke="#e03a2a" stroke-width="5"/>')
+    P(f'<polyline points="{xr0},{ay} {xd},230" fill="none" stroke="#e8772e" stroke-width="5"/>')
+    P(f'<polyline points="{xd},230 {xd2},230" fill="none" stroke="#f2c14e" stroke-width="5"/>')
+    P(f'<polyline points="{xd2},230 {xf},{full}" fill="none" stroke="#c6ee4a" stroke-width="5"/>')
+    P(f'<polyline points="{xf},{full} {xend},{full}" fill="none" stroke="#6fdc4a" stroke-width="5"/>')
+    P(f'<text x="{(xd + xd2) / 2}" y="212" font-size="12.5" text-anchor="middle" fill="#8a6d1b" font-weight="bold">service dégradé</text>')
+    P(f'<text x="790" y="{full - 16}" font-size="12.5" text-anchor="end" fill="#3d7d54" font-weight="bold">service pleinement opérationnel</text>')
+    # incident
+    P(f'<rect x="{xi - 32}" y="{full - 62}" width="64" height="26" rx="3" fill="#e03a2a" stroke="#7a1d14"/>')
+    P(f'<text x="{xi}" y="{full - 44}" font-size="13" font-weight="bold" text-anchor="middle" fill="white">incident</text>')
+    # dernière sauvegarde utilisable
+    P(f'<line x1="{xb}" y1="{full - 40}" x2="{xb}" y2="{ay + 40}" stroke="#333" stroke-dasharray="3 3"/>')
+    P(f'<text x="{xb}" y="{full - 62}" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">dernière sauvegarde</text>')
+    P(f'<text x="{xb}" y="{full - 47}" font-size="12" text-anchor="middle" fill="#222" font-weight="bold">utilisable</text>')
+    # RPO / PDMA
+    s.arrow(xb, 262, xi, 262, "", both=True, color="#c98a1b")
+    P(f'<text x="{(xb + xi) / 2}" y="284" font-size="13" text-anchor="middle" fill="#c98a1b" font-weight="bold">PDMA / RPO</text>')
+    P(f'<text x="{(xb + xi) / 2}" y="299" font-size="11" text-anchor="middle" fill="#c98a1b">données perdues</text>')
+    # RTO : de l'incident au service minimal rétabli
+    P(f'<line x1="{xd}" y1="230" x2="{xd}" y2="{ay + 40}" stroke="#333" stroke-dasharray="3 3"/>')
+    s.arrow(xi, ay + 30, xd, ay + 30, "", both=True, color="#3b6ea5")
+    P(f'<text x="{(xi + xd) / 2}" y="{ay + 52}" font-size="13" text-anchor="middle" fill="#3b6ea5" font-weight="bold">RTO</text>')
+    P(f'<text x="{(xi + xd) / 2}" y="{ay + 66}" font-size="11" text-anchor="middle" fill="#3b6ea5">durée d\'indisponibilité</text>')
+    # MTPD / DMIA : limite à ne pas dépasser
+    P(f'<line x1="{xm}" y1="200" x2="{xm}" y2="{ay + 90}" stroke="#c0504d" stroke-dasharray="6 4" stroke-width="1.8"/>')
+    P(f'<text x="{xm + 8}" y="{ay + 76}" font-size="12" text-anchor="start" fill="#c0504d" font-weight="bold">dommage grave</text>')
+    s.arrow(xi, ay + 84, xm, ay + 84, "", both=True, color="#c0504d")
+    P(f'<text x="{(xi + xm) / 2}" y="{ay + 104}" font-size="13" text-anchor="middle" fill="#c0504d" font-weight="bold">MTPD / DMIA</text>')
+    P(f'<text x="{(xi + xm) / 2}" y="{ay + 118}" font-size="11" text-anchor="middle" fill="#c0504d">interruption maximale admissible</text>')
+    P(f'<text x="440" y="{ay + 150}" font-size="12" text-anchor="middle" fill="#333">Objectifs à respecter : RPO ≤ perte tolérée, RTO ≤ MTPD / DMIA</text>')
+    s.save("00-rpo-rto-mtpd.svg", "RPO, RTO et MTPD / DMIA : niveau de service en fonction du temps")
+
+    # 1. sauvegarde quotidienne sur place
+    s = Svg(W, 170)
+    s.site(20, 15, 720, 140, "Site principal")
+    s.box(60, 55, 220, 70, ["Serveur IRIS", "bases + journaux"])
+    s.box(480, 55, 220, 70, ["Stockage de sauvegarde", "(même site)"], "sauv")
+    s.arrow(280, 90, 480, 90, "sauvegarde quotidienne", lx=0)
+    s.save("01-sauvegarde-sur-place.svg", "Sauvegarde quotidienne sur place")
+
+    # 2. + copie hors site
+    s = Svg(W, 300)
+    s.site(20, 15, 720, 130, "Site principal")
+    s.site(20, 165, 720, 120, "Site distant")
+    s.box(60, 50, 220, 70, ["Serveur IRIS", "bases + journaux"])
+    s.box(480, 50, 220, 70, ["Stockage de sauvegarde", "(même site)"], "sauv")
+    s.arrow(280, 85, 480, 85, "sauvegarde quotidienne")
+    s.box(480, 195, 220, 70, ["Stockage hors site", "(copie des sauvegardes)"], "sauv")
+    s.arrow(590, 120, 590, 195, "copie", lx=30, ly=0)
+    s.save("02-copie-hors-site.svg", "Sauvegarde et copie hors site")
+
+    # 3. + journaux en continu
+    s = Svg(W, 300)
+    s.site(20, 15, 720, 130, "Site principal")
+    s.site(20, 165, 720, 120, "Site distant")
+    s.box(60, 50, 220, 70, ["Serveur IRIS", "bases + journaux"])
+    s.box(480, 50, 220, 70, ["Stockage de sauvegarde", "(même site)"], "sauv")
+    s.arrow(280, 85, 480, 85, "sauvegarde quotidienne")
+    s.box(60, 195, 640, 70, ["Stockage hors site", "sauvegardes + journaux"], "sauv")
+    s.arrow(590, 120, 590, 195, "copie", lx=28, ly=0)
+    s.arrow(170, 120, 170, 195, "journaux copiés en continu", dashed=True, lx=75, ly=0)
+    s.save("03-journaux-hors-site.svg", "Sauvegardes et journaux copiés hors site")
+
+    # 4. mirroring failover (HA)
+    s = Svg(W, 270)
+    s.box(300, 15, 160, 40, ["Clients"], "cli")
+    s.arrow(380, 55, 380, 85, "adresse virtuelle / répartiteur", lx=130, ly=0)
+    s.site(20, 85, 720, 170, "Site principal")
+    s.box(60, 125, 190, 70, ["Primaire", "actif"])
+    s.box(510, 125, 190, 70, ["Secours", "(failover)"])
+    s.arrow(250, 160, 510, 160, "journaux, synchrone", both=False, lx=0)
+    s.box(285, 195, 190, 45, ["Arbitre"], "arb")
+    s.save("04-mirroring-failover.svg", "Mirroring failover (haute disponibilité)")
+
+    # 5. + DR asynchrone
+    s = Svg(W, 330)
+    s.box(250, 12, 160, 36, ["Clients"], "cli")
+    s.arrow(330, 48, 330, 72, "")
+    s.site(20, 72, 470, 240, "Site principal")
+    s.box(45, 105, 170, 70, ["Primaire", "actif"])
+    s.box(295, 105, 170, 70, ["Secours", "(failover)"])
+    s.arrow(215, 140, 295, 140, "synchrone", lx=0)
+    s.box(150, 225, 170, 48, ["Arbitre"], "arb")
+    s.site(520, 72, 220, 240, "Site distant")
+    s.box(545, 125, 170, 80, ["Membre DR", "asynchrone", "(promotion manuelle)"], "dr")
+    s.arrow(465, 160, 545, 160, "asynchrone", dashed=True, lx=0)
+    s.save("05-mirroring-dr-asynchrone.svg", "Mirroring failover avec membre DR asynchrone")
+
+
+if __name__ == "__main__":
+    main()
