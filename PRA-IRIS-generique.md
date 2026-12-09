@@ -111,7 +111,7 @@ inférieur à la fréquence de sauvegarde.
 
 - **Configurer deux répertoires de journaux : un répertoire primaire (*primary*) et un répertoire alternatif (*alternate*).** IRIS écrit dans le primaire ; il bascule sur l'alternatif si le primaire devient inutilisable (disque plein, volume en erreur…), ce qui évite l'arrêt des écritures. InterSystems recommande de placer **le primaire et l'alternatif sur des périphériques de stockage distincts l'un de l'autre, et distincts de ceux des bases et du WIJ** : une même panne ne doit pas emporter à la fois les bases et leurs journaux, ni les deux répertoires de journaux. À l'installation, un seul répertoire (`<installation>/mgr/journal`) sert de primaire **et** d'alternatif : la documentation recommande de préparer des stockages distincts et de reconfigurer ces deux réglages dès que possible. Des LUN distincts d'un même SAN sont admis, mais plus la séparation est forte (jeux de disques physiques distincts), mieux c'est.
 - Autres points de configuration : sur Linux, respecter les [recommandations du système de fichiers](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_special#GCDI_journal_unix_recommendations) (options de montage) pour les deux répertoires ; adapter l'analyse antivirus pour les répertoires des journaux (primaire **et** alternatif), des bases et du WIJ : les fichiers modifiés très souvent (bases, journaux) favorisent les faux positifs et les analyses fréquentes dégradent les performances ; une exclusion permanente augmente en contrepartie le risque, à arbitrer selon votre analyse de risques ([documentation](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GSA_thirdparty)).
-- Copier ou archiver les journaux **hors du serveur** en continu : la documentation cite le mirroring, la réplication au niveau disque et l'archivage des journaux (*journal archiving*). Les sauvegarder **avec** les bases.
+- Copier ou archiver les journaux **hors du serveur** : la documentation cite le mirroring (copie en continu vers un membre DR asynchrone), la réplication au niveau disque et l'archivage des journaux (*journal archiving*, voir ci-dessous). Les sauvegarder **avec** les bases.
 - Tester la bascule vers le répertoire alternatif (`Switch Journal Directories`) lors des exercices ([§ 9](#9-tests-et-exercices)).
 - Surveiller l'espace disque et régler l'option **Freeze on error** : si IRIS ne peut plus écrire ni dans le répertoire primaire ni dans l'alternatif, `Yes` **gèle le système** (indisponible, mais aucune donnée perdue), tandis que `No` le laisse disponible en **désactivant la journalisation** (au prix de l'intégrité et de la récupérabilité). La documentation conseille d'envisager `Yes`.
 - **Ne purger un journal que s'il a été fermé avant la dernière sauvegarde validée** : régler en conséquence le nombre de jours et de sauvegardes réussies avant purge (par défaut 2 sauvegardes ; enregistrer chaque sauvegarde dans l'historique, `Backup.General.ExternalSetHistory()`, déclenche la purge selon ce réglage).
@@ -122,6 +122,32 @@ Documentation : [Journaling Best Practices](https://docs.intersystems.com/irisfo
 [Configuring Journal Settings](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_config#GCDI_journal_config_settings) (répertoires primaire et secondaire) ·
 [Switch Journal Directories](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_tasks#GCDI_journal_switch_directory) ·
 [Importance of Journal Restore](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_backup#GCDI_backup_journals).
+
+#### Archivage des journaux hors site (architecture 3)
+
+L'archivage copie automatiquement chaque fichier de journal vers un emplacement d'archivage **une fois le fichier fermé**
+(et compressé, si la compression est activée). Le fichier en cours d'écriture n'est donc **jamais** copié : ce n'est pas une
+réplication continue. Un journal se ferme quand il atteint la taille maximale (`FileSizeLimit`, 1024 Mo par défaut), après
+une sauvegarde réussie, quand le répertoire de journaux devient indisponible (bascule vers l'alternatif), après une
+modification des réglages de journalisation, ou sur **bascule manuelle** (Portail de gestion, *Opérations système >
+Journals > Switch Journal*, ou `do ^JRNSWTCH`). Pour réduire le RPO, il faut donc fermer les journaux plus souvent
+(bascule planifiée, taille maximale réduite) ; sur un système peu actif, un journal peut rester ouvert très longtemps.
+
+Déploiement :
+
+1. **Créer une cible d'archivage** (Portail de gestion, *Administration système > Configuration > Configuration système >
+   Archive Targets*, ou `do ^ARCHIVE` dans `%SYS`, option « Manage archive targets ») :
+   - **AWS S3** (`s3://bucket/dossier/`) : exige l'AWS CLI accessible depuis l'environnement d'IRIS, conteneurs compris ;
+   - **Azure blobs** : exige l'Azure CLI ; les comptes système qui exécutent l'archivage doivent pouvoir accéder à sa configuration ;
+   - **rsync ou robocopy** (site sur site) : `serveur:/repertoire/` sous Linux, `\\serveur\partage\repertoire\` ou `lecteur:\repertoire\` sous Windows ; la cible doit être **hors du site principal**.
+   La cible est enregistrée dans la section `[Archives]` de `iris.cpf` (`Nom=Type,Emplacement`).
+2. **Activer l'archivage** : page *Journal Settings*, section « Archive journal files », liste « To Archive Target » (soit `ArchiveName=<nom de la cible>` dans la section `[Journal]`).
+3. **Régler la purge locale** : avec `PurgeArchived=1`, le journal local est purgé après archivage et une fois ses transactions terminées (les réglages `BackupsBeforePurge` et `DaysBeforePurge` sont alors ignorés). Sinon, la règle habituelle s'applique (ne purger que ce qui est antérieur à la dernière sauvegarde validée).
+4. **Gérer la rétention de l'archive** : une fois copiés, les fichiers ne sont plus gérés par IRIS ; la purge de l'emplacement d'archivage est à la charge de l'administrateur (à intégrer à la politique de sauvegarde).
+5. **Planifier la fermeture des journaux** si le RPO visé est plus court que la durée de remplissage d'un journal (voir ci-dessus).
+6. **Tester la récupération** : `do ^ARCHIVE` (option « Retrieve an archived file »), puis un rejeu des journaux sur une restauration de test ([§ 9](#9-tests-et-exercices)). Surveiller aussi les échecs de copie vers la cible.
+
+Documentation : [Journal Archiving](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal#GCDI_archiving) et [Configuring Journal Archive Targets](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_config#GCDI_journal_config_archive) ; paramètre [`[Archives]`](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=RACS_archives_n) (et `ArchiveName`) dans la *Configuration Parameter File Reference*.
 
 ### 4.2 Write Image Journaling (WIJ)
 
@@ -173,7 +199,7 @@ Le **mirroring** recopie en continu les journaux d'une instance (primaire) vers 
 
 Points d'attention :
 - vérifier la **disponibilité du mirroring dans votre édition et votre licence** avant de dimensionner l'architecture ;
-- un **arbitre** (*arbiter*, sans être un mécanisme de quorum) aide chaque membre failover à décider d'une bascule automatique quand il perd le contact avec l'autre ; il doit être aussi séparé des deux membres que ceux-ci le sont entre eux : dans le même centre de données si les deux membres y sont (sur un rack et un réseau distincts), **dans un troisième emplacement** s'ils sont dans des centres de données différents. Ne pas l'héberger sur un membre DR asynchrone (une promotion le placerait sur un membre failover) ;
+- un **arbitre** (*arbiter*, sans être un mécanisme de quorum) aide chaque membre failover à décider d'une bascule automatique quand il perd le contact avec l'autre ; il est relié aux deux membres par un **réseau distinct du réseau du miroir** (côté « externe » du réseau), pour qu'une défaillance du réseau utilisé par le miroir n'isole pas les membres de l'arbitre en plus de les isoler l'un de l'autre ; il doit être aussi séparé des deux membres que ceux-ci le sont entre eux : dans le même centre de données si les deux membres y sont (sur un rack et un réseau distincts), **dans un troisième emplacement** s'ils sont dans des centres de données différents. Ne pas l'héberger sur un membre DR asynchrone (une promotion le placerait sur un membre failover) ;
 - le **miroir réplique aussi les erreurs** (suppression, corruption logique) : il ne remplace jamais la sauvegarde ;
 - prévoir la **redirection des clients** après bascule ([§ 6](#6-rediriger-les-utilisateurs-et-les-applications)) ;
 - utiliser **TLS** entre les membres du miroir.
@@ -192,9 +218,9 @@ Si vous exploitez des productions d'interopérabilité (HL7, FHIR, flux fichiers
 |---|---|---|---|---|---|
 | [1](#schema-1) | Sauvegarde quotidienne sur place | ≤ 24 h | heures | erreur logique (avec journaux) | ★☆☆☆☆ |
 | [2](#schema-2) | + copie hors site | ≤ 24 h | heures | perte du site | ★★☆☆☆ |
-| [3](#schema-3) | + journaux copiés hors site en continu | minutes | heures | perte du site, au plus près de l'incident | ★★★☆☆ |
-| [4](#schema-4) | Mirroring failover (HA) | ≈ 0 | secondes à minutes | panne de serveur | ★★★☆☆ |
-| [5](#schema-5) | + DR asynchrone distant | secondes à minutes | minutes (promotion manuelle) | perte du site | ★★★★☆ |
+| [3](#schema-3) | + journaux archivés hors site (à chaque fermeture de fichier) | de minutes à heures, selon la fréquence de fermeture des journaux | heures | perte du site, jusqu'au dernier journal archivé | ★★★☆☆ |
+| [4](#schema-4) | Mirroring failover (HA) | ≈ 0 | secondes à minutes | panne de serveur | ★★★★★ |
+| [5](#schema-5) | + DR asynchrone distant | secondes à minutes | minutes (promotion manuelle) | perte du site | ★★★★★ |
 
 *Le niveau de sécurité est une échelle indicative de 1 à 5 étoiles : elle croît avec le nombre de scénarios du [§ 3](#3-scénarios-de-sinistre-et-réponses) couverts et
 avec la faiblesse du RPO. Elle ne remplace pas votre propre analyse de risques.*
@@ -224,19 +250,17 @@ Légende : bleu = instance IRIS, orange = sauvegardes, vert = membre de reprise 
 
 ![Sauvegarde et copie hors site](docs/pra/02-copie-hors-site.svg)
 
-<a id="schema-3"></a>**3. + journaux copiés hors site en continu** : on peut rejouer les écritures jusqu'à quelques minutes avant l'incident.
+<a id="schema-3"></a>**3. + journaux archivés hors site** : chaque journal est copié vers l'archive **une fois fermé** (taille maximale atteinte, sauvegarde, bascule manuelle ou planifiée) ; on peut rejouer les écritures jusqu'au dernier journal archivé. Le fichier de journal en cours n'est pas encore copié : plus on ferme les journaux souvent, plus le RPO est faible ([§ 4.1](#41-journalisation-journaling)).
 
 ![Sauvegardes et journaux copiés hors site](docs/pra/03-journaux-hors-site.svg)
 
-<a id="schema-4"></a>**4. Mirroring failover (haute disponibilité)** : le secours reçoit chaque écriture ; la bascule est automatique, l'arbitre évite le « split-brain ».
+<a id="schema-4"></a>**4. Mirroring failover (haute disponibilité)** : le secours reçoit chaque écriture par le **réseau du miroir** ; la bascule est automatique ; l'arbitre est relié aux deux membres par un **réseau distinct du réseau du miroir** : si le lien du miroir tombe, les membres gardent le contact avec l'arbitre, ce qui lui permet d'éclairer la décision de bascule.
 
 ![Mirroring failover](docs/pra/04-mirroring-failover.svg)
 
 <a id="schema-5"></a>**5. + membre DR asynchrone distant** : copie asynchrone sur un autre site, promotion manuelle après un sinistre du site principal.
 
 ![Mirroring failover avec membre DR asynchrone](docs/pra/05-mirroring-dr-asynchrone.svg)
-
-*Schémas générés par `python3 scripts/gen_pra_svg.py`.*
 
 ## 6. Rediriger les utilisateurs et les applications
 
@@ -364,6 +388,7 @@ Réviser le PRA **après chaque changement majeur** (version d'IRIS, architectur
 - [Journaling Overview](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal)
 - [Journaling Best Practices](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_config#GCDI_journal_config_bestpract) (répertoires primaire et alternatif)
 - [Configuring Journal Settings](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_config#GCDI_journal_config_settings)
+- [Journal Archiving](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal#GCDI_archiving) et [Configuring Journal Archive Targets](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal_config#GCDI_journal_config_archive) (cibles AWS S3, Azure, rsync / robocopy)
 - [Write Image Journaling](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_wij)
 - [Protecting Database Integrity](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_journal#GCDI_journal_integrity)
 - [Verifying Structural Integrity](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/Doc.View.cls?KEY=GCDI_integrity#GCDI_integrity_verify) (contrôle d'intégrité : Portail de gestion, `do ^Integrity`, tâche planifiée)

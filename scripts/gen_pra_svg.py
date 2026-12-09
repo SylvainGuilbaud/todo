@@ -49,7 +49,7 @@ def main():
     W = 760
 
     # 0. RPO / RTO / MTPD : niveau de service en fonction du temps
-    s = Svg(800, 490)
+    s = Svg(800, 510)
     ax, ay, top, full = 80, 340, 50, 120      # origine des axes, haut de l'axe, niveau de service nominal
     xb, xi, xr0, xd, xd2, xf, xend = 170, 300, 430, 510, 575, 650, 735   # sauvegarde, incident, début de reprise, service dégradé...
     xm = 610                                  # limite MTPD / DMIA
@@ -91,7 +91,7 @@ def main():
     s.arrow(xi, ay + 84, xm, ay + 84, "", both=True, color="#c0504d")
     P(f'<text x="{(xi + xm) / 2}" y="{ay + 104}" font-size="13" text-anchor="middle" fill="#c0504d" font-weight="bold">MTPD / DMIA</text>')
     P(f'<text x="{(xi + xm) / 2}" y="{ay + 118}" font-size="11" text-anchor="middle" fill="#c0504d">interruption maximale admissible</text>')
-    P(f'<text x="440" y="{ay + 150}" font-size="12" text-anchor="middle" fill="#333">Objectifs à respecter : RPO ≤ perte tolérée, RTO ≤ MTPD / DMIA</text>')
+    P(f'<text x="440" y="{ay + 148}" font-size="12" text-anchor="middle" fill="#333">Objectifs à respecter : RPO ≤ perte tolérée, RTO ≤ MTPD / DMIA</text>')
     s.save("00-rpo-rto-mtpd.svg", "RPO, RTO et MTPD / DMIA : niveau de service en fonction du temps")
 
     # 1. sauvegarde quotidienne sur place
@@ -113,7 +113,7 @@ def main():
     s.arrow(590, 120, 590, 195, "copie", lx=30, ly=0)
     s.save("02-copie-hors-site.svg", "Sauvegarde et copie hors site")
 
-    # 3. + journaux en continu
+    # 3. + journaux archivés hors site
     s = Svg(W, 300)
     s.site(20, 15, 720, 130, "Site principal")
     s.site(20, 165, 720, 120, "Site distant")
@@ -122,32 +122,59 @@ def main():
     s.arrow(280, 85, 480, 85, "sauvegarde quotidienne")
     s.box(60, 195, 640, 70, ["Stockage hors site", "sauvegardes + journaux"], "sauv")
     s.arrow(590, 120, 590, 195, "copie", lx=28, ly=0)
-    s.arrow(170, 120, 170, 195, "journaux copiés en continu", dashed=True, lx=75, ly=0)
-    s.save("03-journaux-hors-site.svg", "Sauvegardes et journaux copiés hors site")
+    s.arrow(170, 120, 170, 195, "journaux archivés à la fermeture", dashed=True, lx=75, ly=0)
+    s.save("03-journaux-hors-site.svg", "Sauvegardes et journaux archivés hors site")
 
-    # 4. mirroring failover (HA)
-    s = Svg(W, 270)
-    s.box(300, 15, 160, 40, ["Clients"], "cli")
-    s.arrow(380, 55, 380, 85, "adresse virtuelle / répartiteur", lx=130, ly=0)
-    s.site(20, 85, 720, 170, "Site principal")
-    s.box(60, 125, 190, 70, ["Primaire", "actif"])
-    s.box(510, 125, 190, 70, ["Secours", "(failover)"])
-    s.arrow(250, 160, 510, 160, "journaux, synchrone", both=False, lx=0)
-    s.box(285, 195, 190, 45, ["Arbitre"], "arb")
+    # 4. mirroring failover (HA) : réseau du miroir et réseau distinct de l'arbitre
+    s = Svg(W, 360)
+    P = s.p.append
+    s.box(300, 12, 160, 36, ["Clients"], "cli")
+    s.arrow(380, 48, 380, 80, "", color="#444")
+    P('<text x="392" y="68" font-size="11.5" fill="#444">adresse virtuelle / répartiteur</text>')
+    s.site(20, 80, 720, 265, "Site principal")
+    s.box(60, 120, 190, 70, ["Primaire", "actif"])
+    s.box(510, 120, 190, 70, ["Secours", "(failover)"])
+    # réseau du miroir : lien direct entre les deux membres
+    s.arrow(250, 155, 510, 155, "", both=True, color="#3b6ea5")
+    P('<text x="380" y="141" font-size="11.5" text-anchor="middle" fill="#3b6ea5" font-weight="bold">réseau du miroir</text>')
+    P('<text x="380" y="176" font-size="11" text-anchor="middle" fill="#3b6ea5">journaux, synchrone</text>')
+    # réseau distinct : bus reliant l'arbitre aux deux membres
+    yb = 235
+    P(f'<line x1="155" y1="{yb}" x2="605" y2="{yb}" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    for x in (155, 605):
+        P(f'<line x1="{x}" y1="190" x2="{x}" y2="{yb}" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    P(f'<line x1="380" y1="{yb}" x2="380" y2="262" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    P(f'<text x="255" y="{yb - 7}" font-size="11.5" text-anchor="middle" fill="#666" font-weight="bold">réseau distinct</text>')
+    P(f'<text x="505" y="{yb - 7}" font-size="11" text-anchor="middle" fill="#666">liens avec l\'arbitre</text>')
+    s.box(285, 262, 190, 44, ["Arbitre"], "arb")
+    P('<text x="380" y="330" font-size="11.5" text-anchor="middle" fill="#444">Deux réseaux distincts : la perte du réseau du miroir n\'isole pas les membres de l\'arbitre</text>')
     s.save("04-mirroring-failover.svg", "Mirroring failover (haute disponibilité)")
 
-    # 5. + DR asynchrone
-    s = Svg(W, 330)
-    s.box(250, 12, 160, 36, ["Clients"], "cli")
-    s.arrow(330, 48, 330, 72, "")
-    s.site(20, 72, 470, 240, "Site principal")
-    s.box(45, 105, 170, 70, ["Primaire", "actif"])
-    s.box(295, 105, 170, 70, ["Secours", "(failover)"])
-    s.arrow(215, 140, 295, 140, "synchrone", lx=0)
-    s.box(150, 225, 170, 48, ["Arbitre"], "arb")
-    s.site(520, 72, 220, 240, "Site distant")
-    s.box(545, 125, 170, 80, ["Membre DR", "asynchrone", "(promotion manuelle)"], "dr")
-    s.arrow(465, 160, 545, 160, "asynchrone", dashed=True, lx=0)
+    # 5. + DR asynchrone : mêmes réseaux que le schéma 4, plus un membre distant
+    s = Svg(800, 370)
+    P = s.p.append
+    s.box(190, 12, 160, 36, ["Clients"], "cli")
+    s.arrow(270, 48, 270, 80, "", color="#444")
+    P('<text x="282" y="68" font-size="11.5" fill="#444">adresse virtuelle / répartiteur</text>')
+    s.site(20, 80, 500, 275, "Site principal")
+    s.box(40, 120, 160, 70, ["Primaire", "actif"])
+    s.box(340, 120, 160, 70, ["Secours", "(failover)"])
+    s.arrow(200, 155, 340, 155, "", both=True, color="#3b6ea5")
+    P('<text x="270" y="141" font-size="11.5" text-anchor="middle" fill="#3b6ea5" font-weight="bold">réseau du miroir</text>')
+    P('<text x="270" y="176" font-size="11" text-anchor="middle" fill="#3b6ea5">journaux, synchrone</text>')
+    yb = 235
+    P(f'<line x1="120" y1="{yb}" x2="420" y2="{yb}" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    for x in (120, 420):
+        P(f'<line x1="{x}" y1="190" x2="{x}" y2="{yb}" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    P(f'<line x1="270" y1="{yb}" x2="270" y2="262" stroke="#777" stroke-width="2.2" stroke-dasharray="7 5"/>')
+    P(f'<text x="195" y="{yb - 7}" font-size="11.5" text-anchor="middle" fill="#666" font-weight="bold">réseau distinct</text>')
+    P(f'<text x="355" y="{yb - 7}" font-size="11" text-anchor="middle" fill="#666">liens avec l\'arbitre</text>')
+    s.box(185, 262, 170, 44, ["Arbitre"], "arb")
+    P('<text x="270" y="335" font-size="11" text-anchor="middle" fill="#444">Réseau du miroir et réseau de l\'arbitre distincts</text>')
+    s.site(580, 80, 200, 275, "Site distant")
+    s.box(595, 120, 170, 80, ["Membre DR", "asynchrone", "(promotion manuelle)"], "dr")
+    s.arrow(500, 160, 595, 160, "", dashed=True)
+    P('<text x="550" y="150" font-size="10" text-anchor="middle" fill="#2f6b45" font-weight="bold">asynchrone</text>')
     s.save("05-mirroring-dr-asynchrone.svg", "Mirroring failover avec membre DR asynchrone")
 
 
