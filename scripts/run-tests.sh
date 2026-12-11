@@ -1,10 +1,10 @@
 #!/bin/sh
-# Lance à la demande les tests unitaires du data model Meteo (structure + validité des données) dans le container.
-# Usage : scripts/run-tests.sh [structure|data|scenario|all]     (par défaut : all) ; code de sortie 1 si au moins un test échoue.
+# Lance à la demande les tests unitaires du data model Meteo (structure + validité des données, dont l'air et la santé : suite « sante ») dans le container.
+# Usage : scripts/run-tests.sh [structure|data|sante|scenario|all]     (par défaut : all) ; code de sortie 1 si au moins un test échoue.
 # Les mêmes tests tournent toutes les heures (tâche planifiée « Meteo - tests unitaires du data model », voir scripts/install-tests.sh).
 set -eu
 SUITE="${1:-all}"
-case "$SUITE" in structure|data|scenario|all) ;; *) echo "usage : $0 [structure|data|scenario|all]" >&2; exit 2 ;; esac
+case "$SUITE" in structure|data|sante|scenario|all) ;; *) echo "usage : $0 [structure|data|sante|scenario|all]" >&2; exit 2 ;; esac
 OUT="$(docker exec -i todo-iris iris session IRIS -U TODO <<IRIS
 set res=##class(Meteo.Test.Runner).Run("$SUITE")
 write "RESULT-BEGIN",!

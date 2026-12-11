@@ -233,6 +233,28 @@ Portal: http://localhost:8480/csp/todo/EnsPortal.ProductionConfig.zen
 In the new interface (`/ui/interop/interop-editor/`), the BS → BP → BO links are returned by the API and displayed in Safari and Chrome, but **not in
 Firefox** (JavaScript error in the editor `can't access property "name", i is null`, not elucidated). The classic "Production Configuration" page displays them everywhere.
 
+## Air quality and epidemiology (`Air`, `Epi`, `Sante`)
+
+Three French open-data sources (Licence Ouverte 2.0, no API key) are integrated by the **same** `TodoMeteo` production: one historical bulk load, then daily flows on the same tables. They are joined on **département** (`Meteo.Department`) and **week** (Monday).
+
+| Source | Content | Tables |
+|---|---|---|
+| Geod'air (LCSQA-INERIS) | hourly validated pollutant concentrations of ~600 stations, one CSV per day since 2021 | `Air.DailyMeasure` (daily mean / max), `Air.Station`, `Air.Pollutant` |
+| ATMO index (Atmo France WFS) | daily air-quality index per commune since 2023-12-31, aggregated by département | `Air.AtmoDaily` |
+| Santé publique France (Odissé, SurSaUD) | emergency-room visits and SOS Médecins acts for 10 pathologies, per département and week | `Epi.WeeklyActivity`, `Epi.Pathology` |
+
+`Sante.AirEpiWeek` (département × week × pathology) crosses them; `Sante.Cross.RefreshWeeks` rebuilds the touched weeks after every flow and synchronizes the `SanteAirEpi` cube (DSTIME), so dashboards (folder `Sante`: `AirEpi`, `Air`, `Epidemiologie`) are always current.
+
+```sh
+scripts/load-sante.sh epi atmo geodair       # one-time historical load (resumable; --from / --to / --workers / --force)
+scripts/load-sante.sh cross                  # rebuild only the crossing table and the cube
+python3 scripts/gen_sante_dashboards.py && scripts/load-dashboards.sh
+```
+
+Flows (classes in `pyprod/TodoSante.py`, logic shared with the bulk loader in `pyprod/sante_flow.py`): `AtmoBS` (10:30), `GeodairBS` (11:00), `SpfBS` (11:30), each BS → BP → BO, replaying the last 2 days / 4 weeks and archiving raw downloads under `data/`.
+Writes go through `Sante.Loader` (objects, not one SQL INSERT per row) because SQL auditing would otherwise log one audit event per row and exhaust the Community-licence database size limit (~10 GB in total).
+Notebook: `todo-air-sante`. Tests: `scripts/run-tests.sh sante`.
+
 ## Dashboards (IRIS BI / DSW)
 
 ```sh

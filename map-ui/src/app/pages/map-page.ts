@@ -201,8 +201,12 @@ export class MapPage {
     return out;
   });
 
-  protected readonly ranking = computed(() =>
-    [...this.values()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value));
+  /** Classement : les plus froids en premier pour les critères de température minimale. */
+  protected readonly ranking = computed(() => {
+    const coldFirst = this.measureId() === 'TempMin' || this.measureId() === 'TempMinRecord';
+    return [...this.values()].map(([name, value]) => ({ name, value }))
+      .sort((a, b) => coldFirst ? a.value - b.value : b.value - a.value);
+  });
 
   protected readonly monthly = rxResource({
     params: () => (this.selected() ? { name: this.selected()!, m: this.measureId(), c: this.chosen() } : undefined),

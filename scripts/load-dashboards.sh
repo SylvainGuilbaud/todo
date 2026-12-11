@@ -1,9 +1,10 @@
 #!/bin/sh
-# Charge dans IRIS BI (namespace TODO) les pivots et tableaux de bord de src/Meteo/Analytics/ (dossier « Meteo »).
-# Régénérer d'abord les fichiers si besoin : python3 scripts/gen_dashboards.py
+# Charge dans IRIS BI (namespace TODO) les pivots et tableaux de bord de src/Meteo/Analytics/ (dossier « Meteo ») et src/Sante/Analytics/ (dossier « Sante » : air, épidémiologie).
+# Régénérer d'abord les fichiers si besoin : python3 scripts/gen_dashboards.py ; python3 scripts/gen_sante_dashboards.py
 # Usage : scripts/load-dashboards.sh
 set -eu
 docker exec -i todo-iris iris session IRIS -U TODO <<'IRIS'
-set sc=$system.OBJ.Import("/src/Meteo/Analytics","ck") write "Tableaux de bord : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Import("/src/Meteo/Analytics","ck") write "Tableaux de bord Meteo : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Import("/src/Sante/Analytics","ck") write "Tableaux de bord Sante : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 halt
 IRIS

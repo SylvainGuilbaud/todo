@@ -1,4 +1,4 @@
-/// Exécution des tests unitaires du data model (Meteo.Test.Structure, Meteo.Test.Data) et synthèse des résultats.
+/// Exécution des tests unitaires du data model (Meteo.Test.Structure, Meteo.Test.Data, Meteo.Test.Sante) et synthèse des résultats.
 /// Utilisé par la tâche planifiée horaire (<class>Meteo.Test.Task</class>), par scripts/run-tests.sh et par le notebook todo-tests-unitaires.
 /// Les classes de test sont déjà compilées dans TODO : <code>%UnitTest.Manager</code> les exécute avec /noload, en s'appuyant sur le dossier
 /// des sources monté dans le container (/src).
@@ -16,11 +16,12 @@ ClassMethod Classes(pSuite As %String = "all") As %List
 	Quit $CASE($ZCONVERT(pSuite,"L"),
 		"structure":$LISTBUILD("Meteo.Test.Structure"),
 		"data":$LISTBUILD("Meteo.Test.Data"),
+		"sante":$LISTBUILD("Meteo.Test.Sante"),
 		"scenario":$LISTBUILD("Meteo.Test.Scenario"),
-		:$LISTBUILD("Meteo.Test.Structure","Meteo.Test.Data"))
+		:$LISTBUILD("Meteo.Test.Structure","Meteo.Test.Data","Meteo.Test.Sante"))
 }
 
-/// Exécute une suite (<b>structure</b>, <b>data</b> ou <b>all</b>) et renvoie la synthèse (%DynamicObject) :
+/// Exécute une suite (<b>structure</b>, <b>data</b>, <b>sante</b> ou <b>all</b>) et renvoie la synthèse (%DynamicObject) :
 /// {suite, debut, dureeSecondes, instance, assertions, reussies, echecs, methodesEnErreur, echecsDetail:[{test, description}], ok}.
 /// La suite <b>scenario</b> (Meteo.Test.Scenario) provoque volontairement des erreurs : elle n'est jamais incluse dans <b>all</b> ni dans la tâche horaire.
 /// <var>pDisplay</var> : 1 pour afficher le détail de %UnitTest sur le périphérique courant.

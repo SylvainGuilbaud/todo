@@ -6,9 +6,9 @@
 #
 # Déjà fait par le CPF merge (iris-merge.cpf) : bases, namespace TODO, ressources, applications, audit (événements système + utilisateur).
 # Fait ici, dans l'ordre :
-#   1. classes ObjectScript : modèle Meteo (tables, triggers CubeSync, cubes, tests), ZT, Todo.Prod, Todo.Kernel, PolyglotKernel
+#   1. classes ObjectScript : modèles Meteo (tables, triggers CubeSync, cubes, tests), Air, Epi et Sante (qualité de l'air, épidémiologie, croisement), ZT, Todo.Prod, Todo.Kernel, PolyglotKernel
 #   2. flux d'interopérabilité : composants pyprod (un fichier par pays, TodoMeteo, production TodoProduction) + liens de la production
-#   3. pivots et tableaux de bord IRIS BI (src/Meteo/Analytics)
+#   3. pivots et tableaux de bord IRIS BI (src/Meteo/Analytics, src/Sante/Analytics)
 #   4. DSW + MDX2JSON (téléchargés depuis GitHub) et leurs applications web
 #   5. tâches planifiées : tests unitaires horaires, purge des messages d'interop (> 30 jours)
 #   6. démarrage de la production + démarrage automatique
@@ -43,7 +43,7 @@ classexists() { printf '##class(%%Dictionary.ClassDefinition).%%ExistsId("%s")' 
 i=0; until [ "$(q TODO 1)" = 1 ]; do i=$((i+1)); [ $i -gt 60 ] && { echo "IRIS / namespace TODO indisponible"; exit 1; }; sleep 5; done
 
 # --- 1. classes ObjectScript
-for g in "Meteo:Meteo.Observation" "ZT:ZT.Cty" "Todo/Prod:Todo.Prod.Connections" "Todo/Kernel:Todo.Kernel.Exec" "PolyglotKernel:PolyglotKernel.CodeExecutor"; do
+for g in "Meteo:Meteo.Observation" "Air:Air.DailyMeasure" "Epi:Epi.WeeklyActivity" "Sante:Sante.AirEpiWeek" "ZT:ZT.Cty" "Todo/Prod:Todo.Prod.Connections" "Todo/Kernel:Todo.Kernel.Exec" "PolyglotKernel:PolyglotKernel.CodeExecutor"; do
   dir="${g%%:*}"; cls="${g##*:}"
   if need TODO "$(classexists "$cls")"; then
     log "1. classes : /src/$dir"
@@ -59,7 +59,7 @@ if need TODO "$(classexists "$PROD")"; then
   [ -x "$VENV/bin/intersystems_pyprod" ] || PYTHONPATH= "$VENV/bin/pip" install -q intersystems_pyprod
   COUNTRY_FILES="$(cd /pyprod && python3 -B countries.py files)"
   COUNTRY_PACKAGES="$(cd /pyprod && python3 -B countries.py packages)"
-  for SCRIPT in $COUNTRY_FILES TodoMeteo.py TodoProduction.py; do
+  for SCRIPT in $COUNTRY_FILES TodoMeteo.py TodoSante.py TodoProduction.py; do
     echo "-- $SCRIPT"
     ( cd /pyprod && \
       IRISINSTALLDIR=/usr/irissys COMLIB=/usr/irissys/bin IRISUSERNAME=_SYSTEM IRISPASSWORD="$PASSWORD" IRISNAMESPACE=TODO \
@@ -68,7 +68,7 @@ if need TODO "$(classexists "$PROD")"; then
   done
   # liens BS -> BP -> BO de la page « Production Configuration » (voir src/Todo/Prod/Connections.cls)
   os TODO <<OS
-set n=##class(Todo.Prod.Connections).InstallInPackage("TodoMeteo")
+set n=##class(Todo.Prod.Connections).InstallInPackage("TodoMeteo")+##class(Todo.Prod.Connections).InstallInPackage("TodoSante")
 set l=\$listfromstring("$COUNTRY_PACKAGES"," ")
 for i=1:1:\$listlength(l) { set n=n+##class(Todo.Prod.Connections).InstallInPackage(\$list(l,i)) }
 write "Liens de la production : ",n," classes mises à jour",!
@@ -81,6 +81,13 @@ if [ "$FORCE" = 1 ] || [ "${dash:-0}" -lt 1 ]; then
   log "3. pivots et tableaux de bord"
   os TODO <<'OS'
 set sc=$system.OBJ.Import("/src/Meteo/Analytics","ck") write "Tableaux de bord : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+OS
+fi
+dash="$(qsql TODO "SELECT COUNT(*) FROM %DeepSee_Dashboard.Definition WHERE fullName LIKE 'Sante/%'")"
+if [ "$FORCE" = 1 ] || [ "${dash:-0}" -lt 1 ]; then
+  log "3b. pivots et tableaux de bord Sante (air, épidémiologie)"
+  os TODO <<'OS'
+set sc=$system.OBJ.Import("/src/Sante/Analytics","ck") write "Tableaux de bord Sante : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 OS
 fi
 
@@ -116,7 +123,7 @@ OS
 
 # --- 7. cubes (reconstruits seulement s'ils sont vides : les triggers Meteo.CubeSync les tiennent à jour ensuite)
 log "7. cubes"
-for cube in MeteoObservation MeteoTemperature; do
+for cube in MeteoObservation MeteoTemperature SanteAirEpi; do
   fc="$(q TODO "##class(%DeepSee.Utils).%GetCubeFactClass(\"$cube\")")"
   n=0
   [ -n "$fc" ] && n="$(qsql TODO "SELECT COUNT(*) FROM $(echo "${fc%.*}" | tr . _).${fc##*.}")"

@@ -22,6 +22,8 @@ Le même chemin en détail (flux, tables, mécanisme temps réel, chargement ini
   référentiels administratifs (geo.api.gouv.fr) sont chargés une seule fois par le notebook `todo-load-meteo`.
 - **Flux d'interopérabilité au fil de l'eau** : la production `TodoMeteo` (écrite avec `intersystems_pyprod`) contient trois flux. Les **températures**
   sont collectées **toutes les heures**, les **observations** **chaque jour** (France à 10:00, India et les autres pays à 10:00) ; chacun écrit directement dans les tables `Meteo.*` (hors messages).
+- **Air et santé** : trois autres sources ouvertes — **Geod'air** (polluants des stations), **indice ATMO** (Atmo France) et **Santé publique France** (urgences et SOS Médecins par département et semaine) — sont chargées
+  en historique puis rafraîchies par la même production, et croisées par département et semaine (section *Qualité de l'air et épidémiologie*).
 - **Temps réel** : à chaque INSERT, UPDATE ou DELETE sur `Meteo.Temperature` et `Meteo.Observation`, un trigger met à jour **le fait correspondant du cube**
   (`Meteo.CubeSync`). Aucune synchronisation planifiée, aucune reconstruction : une donnée écrite par un flux est visible dans les cubes, donc dans les
   tableaux de bord, immédiatement. Le notebook `todo-cubes-temps-reel` en fait la démonstration.
@@ -99,6 +101,7 @@ Sur un volume existant, `CreateEvent` n'est pas rejoué : les six événements o
 | `todo-unittest-portail` | JupyterLab du container | lance le même scénario comme **vrai test %UnitTest** (`Meteo.Test.Scenario`) : résultats dans le portail %UnitTest d'IRIS et traces des erreurs détectées (tableau, graphique, journal d'un scénario) |
 | `todo-donnees-graphiques` | JupyterLab du container (pandas + matplotlib) | graphiques des observations (par source, pays, saison, précipitations, vent, Paris au quotidien, India) et des températures (calendrier thermique, prévisions, prévu / observé) |
 | `todo-load-meteo` | JupyterLab du container | charge les CSV météo de `data/` dans le modèle `Meteo` (référentiels + `Observation`) |
+| `todo-air-sante` | JupyterLab du container (pandas + matplotlib) | qualité de l'air × épidémiologie : chargement historique (optionnel), état des tables, séries nationales, corrélations par pathologie (gastro-entérite en témoin), départements |
 
 Kernel du container : *Existing Jupyter Server…* → `http://localhost:8889/?token=todo` (le venv du container contient JupyterLab, pandas et matplotlib).
 
@@ -173,19 +176,20 @@ scripts/build-cubes.sh               # construction complète des deux cubes (Me
 
 ## Tests unitaires du data model (`src/Meteo/Test/`)
 
-Deux suites `%UnitTest` valident le modèle **toutes les heures** (tâche planifiée « Meteo - tests unitaires du data model ») et **à la demande** :
+Trois suites `%UnitTest` valident le modèle **toutes les heures** (tâche planifiée « Meteo - tests unitaires du data model ») et **à la demande** :
 
 | Suite | Contrôles |
 |---|---|
 | `Meteo.Test.Structure` | classes compilées ; colonnes, types, longueurs et nullabilité ; clés primaires, d'unicité et étrangères ; chaque propriété de type référence protégée par une clé étrangère ; index (type) ; triggers (cubes temps réel, audit) ; cubes ; événements d'audit actifs ; chaque élément de la production a sa classe compilée (service, processus ou opération) |
 | `Meteo.Test.Data` | aucune ligne orpheline ; clés naturelles = identifiants ; domaines de valeurs (températures, précipitations, vent, coordonnées, altitudes, population, dates) ; TempMin ≤ TempMax ; moyenne cohérente ; horodatages ; cubes = tables (nombre de faits) ; aucune erreur consignée par les triggers |
+| `Meteo.Test.Sante` | air et santé : classes, hôtes de production et cube compilés ; 3 sources référencées, 10 pathologies ; aucune ligne orpheline (les chargements utilisent `%NOCHECK`) ; heures, concentrations, indices ATMO (1 à 6), parts en %, taux, dates ; semaines qui commencent un lundi ; croisement = tables sources ; cube = croisement ; aucune erreur de recalcul depuis 24 h |
 
 ```sh
-scripts/run-tests.sh [structure|data|scenario|all]   # à la demande ; code de sortie 1 si un test échoue
+scripts/run-tests.sh [structure|data|sante|scenario|all]   # à la demande ; code de sortie 1 si un test échoue
 scripts/install-tests.sh                    # (ré)installe la tâche planifiée horaire (une seule fois sur un volume neuf)
 ```
 
-Chaque exécution (≈ 3 s) est consignée dans `^TodoMeteo.TestRun` (JSON : assertions, échecs, détail) ; un échec de la tâche horaire écrit un avertissement dans `messages.log`.
+Chaque exécution (≈ 4 s) est consignée dans `^TodoMeteo.TestRun` (JSON : assertions, échecs, détail) ; un échec de la tâche horaire écrit un avertissement dans `messages.log`.
 Deux anomalies connues de la source NOAA (stations dont min > max, ex. USW00094728) sont tolérées explicitement (tolérance de 10 lignes), de même que quelques moyennes
 de stations différentes dans `Meteo.Temperature`. Le notebook `todo-tests-unitaires` joue un scénario complet depuis Python : erreurs provoquées, détection, restauration.
 
@@ -240,6 +244,86 @@ Portail : http://localhost:8480/csp/todo/EnsPortal.ProductionConfig.zen
 
 Dans la nouvelle interface (`/ui/interop/interop-editor/`), les liens BS → BP → BO sont renvoyés par l'API et s'affichent dans Safari et Chrome, mais **pas dans
 Firefox** (erreur JavaScript de l'éditeur `can't access property "name", i is null`, non élucidée). La page « Production Configuration » classique les affiche partout.
+
+## Qualité de l'air et épidémiologie (`Air`, `Epi`, `Sante`)
+
+Trois sources **open data France** (Licence Ouverte 2.0, sans clé d'API) sont intégrées dans le même namespace, par la **même production** `TodoMeteo` : un chargement massif unique
+de l'historique, puis des flux qui rafraîchissent les mêmes tables au fil de l'eau. La clé de croisement est le **département** (`Meteo.Department`, codes INSEE) et la **semaine** (lundi).
+
+| Source | Contenu | Granularité d'origine | Historique | Table(s) |
+|---|---|---|---|---|
+| **Geod'air** (LCSQA-INERIS, data.gouv.fr) | moyennes horaires validées des polluants réglementés (NO2, O3, PM10, PM2.5, SO2, CO, C6H6...) de ~480 stations | un fichier CSV (~10 Mo) par jour | depuis le 2021-01-01 | `Air.DailyMeasure` (agrégat journalier : moyenne, max, heures valides), `Air.Station`, `Air.Pollutant` |
+| **Indice ATMO** (Atmo France, WFS) | indice de qualité de l'air de chaque commune (1 bon ... 6 extrêmement mauvais) et sous-indices NO2 / O3 / PM10 / PM2.5 / SO2 | commune × jour | depuis le 2023-12-31 | `Air.AtmoDaily` (agrégat par département : indice moyen / max, part de communes dégradées) |
+| **Santé publique France** (Odissé, SurSaUD) | passages aux urgences (OSCOUR) et actes SOS Médecins pour 10 pathologies (asthme, bronchite, pneumopathie, IRA, grippe, Covid-19, bronchiolite, allergie, ORL, gastro-entérite comme témoin) | département × semaine × classe d'âge | depuis 2020-2021 | `Epi.WeeklyActivity`, `Epi.Pathology` |
+
+Les taux de Santé publique France sont publiés **pour 100 000 passages aux urgences** (ou 100 000 actes SOS Médecins) tous diagnostics confondus : ils mesurent la part d'une pathologie dans l'activité,
+pas une incidence. Les stations Geod'air n'ont pas de département dans les fichiers de mesure : il est déduit de leurs coordonnées (métadonnées INSPIRE de Geod'air, puis `geo.api.gouv.fr`) à la création de la station.
+Les jeux de référence (`Meteo.DataSource`, `Epi.Pathology`) sont créés par le premier chargement.
+
+```sql
+SELECT Station->Name, Station->Department->Region->Name, Pollutant, MeasureDate, AvgValue FROM Air.DailyMeasure WHERE Pollutant = 'PM10'
+SELECT Department->Name, AtmoDate, IndexAvg, DegradedPct FROM Air.AtmoDaily
+SELECT Pathology->Name, Department->Name, WeekStart, ErRate FROM Epi.WeeklyActivity WHERE AgeClass = 'Tous âges'
+SELECT Department->Name, WeekStart, Pathology->Name, ErRate, AtmoIndexAvg, PM10Avg FROM Sante.AirEpiWeek      -- le croisement
+```
+
+**Croisement.** `Sante.AirEpiWeek` (département × semaine × pathologie, tous âges) est une table dérivée : les mesures de santé de `Epi.WeeklyActivity` y rejoignent l'indice ATMO de la semaine (moyenne des jours)
+et les concentrations moyennes des stations **de fond** du département. `Sante.Cross.RefreshWeeks` la reconstruit pour les semaines touchées après chaque écriture d'un flux (ou une fois, à la fin du chargement massif), puis
+synchronise le cube `SanteAirEpi` (paramètre `DSTIME = "AUTO"`) : un nouveau jour de mesures est visible dans les tableaux de bord dès que le flux a écrit. Le cube est construit au premier passage (~3 min pour 280 000 faits), ensuite il est incrémental.
+
+### Chargement historique (une seule fois)
+
+```sh
+scripts/load-classes.sh                      # modèles Air, Epi, Sante (déjà fait par bootstrap-iris.sh sur un container neuf)
+scripts/load-sante.sh epi                    # SPF : 10 pathologies, ~1,5 M de lignes, quelques minutes (+ première construction du cube : ~3 min)
+scripts/load-sante.sh atmo                   # Atmo France : ~1 060 jours, une requête WFS par jour (~10 min)
+scripts/load-sante.sh geodair                # Geod'air : ~2 170 fichiers de 10 Mo, ~3,6 M de valeurs journalières (~30 min ; géolocalisation des ~600 stations la première fois)
+scripts/load-sante.sh all --from 2025-01-01  # ou les trois, sur une période restreinte
+scripts/load-sante.sh cross                  # recalcule seul le croisement (toutes les semaines : < 1 min) et synchronise le cube
+```
+
+`pyprod/sante_load.py` : téléchargements en parallèle (`--workers`, 4 par défaut), enregistrement séquentiel, reprenable (les jours déjà présents sont sautés, `--force` les recharge), `--archive-dir` conserve les fichiers bruts (gzip).
+**Audit et taille de la licence.** Les écritures passent par `Sante.Loader` (objets `%Save`, un seul `DELETE` SQL par jour) et non par un `INSERT` par ligne : l'audit des instructions SQL (voir *Audit*) consignerait sinon
+une entrée par ligne — un premier essai en `INSERT` a produit 2,3 millions d'événements en une heure, saturé `IRISAUDIT` (3,7 Go) et atteint la limite de taille de la licence Community (≈ 10 Go de bases cumulées : *License limit prevents expansion*).
+Surveiller la taille des bases (`find /iris -name IRIS.DAT`) : les données air et santé complètes ajoutent ≈ 1,5 Go à `TODO_DATA`. Purge sélective de l'audit si besoin : `%SYS.Audit.Delete` (période et type d'événement).
+Chaque jour est **remplacé dans une transaction** (suppression puis insertion) : relancer ne crée aucun doublon et une donnée republiée par la source corrige l'ancienne.
+
+### Flux au fil de l'eau (production `TodoMeteo`)
+
+Classes minces dans `pyprod/TodoSante.py` (package `TodoSante`), logique partagée avec le chargement massif dans `pyprod/sante_flow.py`, éléments et fenêtres dans `MeteoConfig` (`pyprod/TodoProduction.py`) :
+
+| Flux | Chaîne | Cadence | Destination |
+|---|---|---|---|
+| **Indice ATMO** | `AtmoAdapter` → `AtmoBS` → `AtmoBP` → `AtmoStoreBO` | chaque jour, fenêtre 10:30-11:00 | `Air.AtmoDaily` |
+| **Geod'air** | `GeodairAdapter` → `GeodairBS` → `GeodairBP` → `GeodairStoreBO` | chaque jour, fenêtre 11:00-11:30 | `Air.DailyMeasure`, `Air.Station`, `Air.Pollutant` |
+| **Santé publique France** | `SpfAdapter` → `SpfBS` → `SpfBP` → `SpfStoreBO` | chaque jour, fenêtre 11:30-12:00 | `Epi.WeeklyActivity` |
+
+- Chaque passage reprend **depuis le dernier jour (ou la dernière semaine) chargé**, en rechargeant les 2 derniers jours (ATMO, Geod'air) ou 4 dernières semaines (SPF) que les sources complètent ou corrigent ; les jours manqués sont rattrapés (15 jours par passage au plus, réglage `max_days`).
+  Sur une table vide, la production charge 30 jours (ATMO, Geod'air) ou tout l'historique (SPF, un seul export) : le chargement massif sert à remonter plus loin.
+- Le jour en cours n'est pas chargé pour Geod'air (fichier partiel) ; l'indice ATMO du jour l'est (publié le matin).
+- Chaque réponse téléchargée est **archivée** (gzip) dans `data/air/archive/{geodair,atmo}/` et `data/epi/archive/` (réglage `archive_dir` de l'adaptateur ; vide : pas d'archivage).
+- Sur un volume existant : `scripts/pyprod-load.sh` (génère et compile les classes, y compris `TodoSante.py`) puis `scripts/pyprod-director.sh update`.
+
+### Tableaux de bord
+
+```sh
+python3 scripts/gen_sante_dashboards.py      # génère src/Sante/Analytics/ (pivots et tableaux de bord du dossier « Sante »)
+scripts/load-dashboards.sh                   # les charge dans IRIS BI
+```
+
+| Tableau de bord | Contenu |
+|---|---|
+| `Sante/AirEpi` | **le croisement** : passages aux urgences d'une pathologie, indice ATMO et polluants mois par mois, saisonnalité, départements « santé et air côte à côte » ; filtres pathologie, région, département, année |
+| `Sante/Air` | indice ATMO par région, part de communes à l'air dégradé, polluants par mois et saisonnalité, départements les plus exposés |
+| `Sante/Epidemiologie` | urgences et SOS Médecins par mois, région, année et pathologie, saisonnalité |
+
+**Limites à connaître.** L'indice ATMO historique est publié par les AASQA à des degrés divers : en 2024, seules 18 % des lignes département × semaine ont un indice ATMO (56 % en 2025, 74 % en 2026) ; les concentrations Geod'air couvrent
+~93 % des lignes depuis 2021. Les moyennes du croisement sont des moyennes de stations (non pondérées par la population). Les corrélations hebdomadaires sont dominées par la **saisonnalité** (la gastro-entérite, pathologie témoin, corrèle aussi avec le NO2) :
+le notebook `todo-air-sante` les calcule à l'intérieur de chaque département, ce qui ne suffit pas à conclure à un effet de la pollution.
+
+Le cube `SanteAirEpi` (`src/Sante/Cube/AirEpi.cls`) a pour dimensions la date (année > mois > semaine), le mois de l'année, la pathologie et la géographie (région > département) ; ses mesures sont les taux de santé
+(urgences, hospitalisations, SOS Médecins) et les indicateurs d'air (indice ATMO, part dégradée, NO2, O3, PM10, PM2.5, SO2). Comme les mesures d'air se répètent sur chaque pathologie du même département et de la même semaine,
+leur moyenne est exacte quel que soit le filtre de pathologie ; les taux de santé n'ont de sens que **pour une pathologie** (les tableaux de bord filtrent sur l'asthme par défaut).
 
 ## Tableaux de bord (IRIS BI / DSW)
 

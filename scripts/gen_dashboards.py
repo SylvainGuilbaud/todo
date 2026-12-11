@@ -93,7 +93,7 @@ def pivot(name, cube, rows, columns, filters=(), caption="", measures=()):
         'drilldownSpec="" enabled="true"></columnAxisOptions>',
     ]
     for r in rows:
-        parts.append(_level("rowLevel", r["spec"], r.get("text", ""), r.get("head"), r.get("order"), where=r.get("where")))
+        parts.append(_level("rowLevel", r["spec"], r.get("text", ""), r.get("head"), r.get("order"), direction=r.get("direction", "BDESC"), where=r.get("where")))
     for c in columns:
         parts.append(_level("columnLevel", c["spec"], c.get("text", ""), c.get("head"), c.get("order")))
     for m in measures:
@@ -188,7 +188,9 @@ def main():
     # Un pivot par critère (une seule colonne : la mesure), partagé par la carte (addon worldMap corrigé par scripts/patch-dsw-worldmap.py,
     # qui lit les noms de pays dans les libellés de lignes) et par le tableau « Valeurs par pays » : une seule liste « Critère » les pilote.
     for label, m in CARTE_CRITERES:
-        pivots[f"Pays_Val_{m}"] = pivot(f"Pays_Val_{m}", OBS, pays_rows, [measure(m)], caption=f"{label} par pays")
+        # Tri : du plus froid au moins froid pour les critères « min », du plus grand au plus petit pour les autres
+        tri = [dict(spec=members(PAYS), order=f"[Measures].[{m}]", direction="BASC" if m in ("TempMin", "TempMinRecord") else "BDESC")]
+        pivots[f"Pays_Val_{m}"] = pivot(f"Pays_Val_{m}", OBS, tri, [measure(m)], caption=f"{label} par pays")
     pivots["Pays_CycleSaisonnier"] = pivot("Pays_CycleSaisonnier", OBS, [mois], [pays_cols[0], measure("TempMoy")],
                                            caption="Cycle saisonnier : température moyenne par mois")
     pivots["Pays_EvolutionAnnuelle"] = pivot("Pays_EvolutionAnnuelle", OBS, [annee], [pays_cols[0], measure("TempMoy")],
