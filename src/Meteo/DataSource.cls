@@ -21,7 +21,7 @@ Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
 	Do ##class(Meteo.Audit).Insert("Meteo.DataSource",{ID})
 }
 
-Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object ]
 {
 	Do ##class(Meteo.Audit).Snapshot("Meteo.DataSource",{ID})
 }

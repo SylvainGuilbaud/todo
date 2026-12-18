@@ -2,7 +2,7 @@
 /// <class>Meteo.Test.Structure</class> et <class>Meteo.Test.Data</class> les DÉTECTENT, puis RESTAURE et vérifie le retour au vert.
 /// Chaque défaut détecté est tracé dans les résultats (<code>$$$LogMessage</code>) : le portail %UnitTest affiche, scénario par scénario, les assertions
 /// qui sont passées au rouge. Les exécutions internes des suites sont conservées dans le portail sous le libellé « SCENARIO <code> - … » : celles qui détectent l'erreur y sont en échec (rouge).
-///
+/// 
 /// À lancer à la demande (jamais par la tâche horaire) : <code>scripts/run-tests.sh scenario</code> ou le notebook todo-unittest-portail.
 /// Les modifications de structure ne portent que sur de petites tables (DataSource, Country, Region, GlobalAnomaly) ; les erreurs de données
 /// utilisent des lignes de test supprimées ensuite. Garde-fou : le scénario ne démarre que si le data model est sain.

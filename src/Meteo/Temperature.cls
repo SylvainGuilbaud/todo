@@ -6,6 +6,8 @@
 Class Meteo.Temperature Extends %Persistent
 {
 
+Parameter USEEXTENTSET = 1;
+
 /// Collecte (heure locale du container, TZ) : identique pour toutes les villes d'un même cycle (FORECAST), ou instant du chargement (OBSERVATION).
 Property RunAt As %TimeStamp [ Required ];
 
@@ -72,7 +74,7 @@ Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
 	Do ##class(Meteo.Audit).Insert("Meteo.Temperature",{ID})
 }
 
-Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object ]
 {
 	Do ##class(Meteo.Audit).Snapshot("Meteo.Temperature",{ID})
 }
@@ -97,47 +99,69 @@ Storage Default
 <Value>RunAt</Value>
 </Value>
 <Value name="3">
-<Value>City</Value>
+<Value>Origin</Value>
 </Value>
 <Value name="4">
-<Value>ForecastDate</Value>
+<Value>City</Value>
 </Value>
 <Value name="5">
-<Value>TempMax</Value>
+<Value>ForecastDate</Value>
 </Value>
 <Value name="6">
-<Value>TempMin</Value>
+<Value>TempMax</Value>
 </Value>
 <Value name="7">
-<Value>TempMean</Value>
+<Value>TempMin</Value>
 </Value>
 <Value name="8">
-<Value>CurrentTemp</Value>
+<Value>TempMean</Value>
 </Value>
 <Value name="9">
-<Value>CurrentTime</Value>
+<Value>CurrentTemp</Value>
 </Value>
 <Value name="10">
-<Value>Origin</Value>
+<Value>CurrentTime</Value>
 </Value>
 <Value name="11">
 <Value>Created</Value>
 </Value>
 </Data>
-<DataLocation>^Meteo.TemperatureD</DataLocation>
+<DataLocation>^Ed0C.B2W4.1</DataLocation>
 <DefaultData>TemperatureDefaultData</DefaultData>
-<IdLocation>^Meteo.TemperatureD</IdLocation>
-<IndexLocation>^Meteo.TemperatureI</IndexLocation>
-<SQLMap name="CityBitmapIdx">
-<BlockCount>-4055</BlockCount>
+<ExtentLocation>^Ed0C.B2W4</ExtentLocation>
+<IdLocation>^Ed0C.B2W4.1</IdLocation>
+<Index name="CityBitmapIdx">
+<Location>^Ed0C.B2W4.2</Location>
+</Index>
+<Index name="CityDateIdx">
+<Location>^Ed0C.B2W4.3</Location>
+</Index>
+<Index name="ExtentIdx">
+<Location>^Ed0C.B2W4.4</Location>
+</Index>
+<Index name="ForecastDateIdx">
+<Location>^Ed0C.B2W4.5</Location>
+</Index>
+<Index name="IDKEY">
+<Location>^Ed0C.B2W4.1</Location>
+</Index>
+<Index name="OriginIdx">
+<Location>^Ed0C.B2W4.6</Location>
+</Index>
+<Index name="RunAtIdx">
+<Location>^Ed0C.B2W4.7</Location>
+</Index>
+<Index name="UKTemperature">
+<Location>^Ed0C.B2W4.8</Location>
+</Index>
+<IndexLocation>^Ed0C.B2W4.I</IndexLocation>
+<SQLMap name="CityDateIdx">
+<BlockCount>-20963</BlockCount>
 </SQLMap>
-<SQLMap name="ExtentIdx">
-<BlockCount>-8</BlockCount>
+<SQLMap name="UKTemperature">
+<BlockCount>-21287</BlockCount>
 </SQLMap>
-<SQLMap name="RunAtIdx">
-<BlockCount>-8</BlockCount>
-</SQLMap>
-<StreamLocation>^Meteo.TemperatureS</StreamLocation>
+<StreamLocation>^Ed0C.B2W4.S</StreamLocation>
 <Type>%Storage.Persistent</Type>
 }
 

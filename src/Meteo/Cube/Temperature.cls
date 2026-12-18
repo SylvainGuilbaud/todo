@@ -5,74 +5,75 @@
 Class Meteo.Cube.Temperature Extends %DeepSee.CubeDefinition [ DependsOn = Meteo.Temperature, ProcedureBlock ]
 {
 
+/// Cube definition from Architect.
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee"
-  name="MeteoTemperature"
-  displayName="Météo - Températures par ville"
-  description="Historique (OBSERVATION) et prévisions (FORECAST) de température par ville et par jour."
-  owner="_SYSTEM"
-  sourceClass="Meteo.Temperature"
-  nullReplacement="Non renseigné"
-  countMeasureName="Lignes"
-  countMeasureCaption="Nombre de lignes ville × jour"
-  defaultListing="Détail">
-
-  <measure name="TempMax" displayName="Température max moyenne (°C)" sourceProperty="TempMax" aggregate="AVG" type="number" scale="1"/>
-  <measure name="TempMin" displayName="Température min moyenne (°C)" sourceProperty="TempMin" aggregate="AVG" type="number" scale="1"/>
-  <measure name="TempMoy" displayName="Température moyenne (°C)" sourceProperty="TempMean" aggregate="AVG" type="number" scale="2"/>
-  <measure name="TempMaxRecord" displayName="Température max record (°C)" sourceProperty="TempMax" aggregate="MAX" type="number" scale="1"/>
-  <measure name="TempMinRecord" displayName="Température min record (°C)" sourceProperty="TempMin" aggregate="MIN" type="number" scale="1"/>
-  <measure name="TempCourante" displayName="Température à la collecte (°C)" sourceProperty="CurrentTemp" aggregate="AVG" type="number" scale="1"/>
-  <measure name="Population" displayName="Population de la ville" sourceProperty="City.Population" aggregate="AVG" type="integer"/>
-  <!-- Coordonnées de la ville (moyenne sur une ville = sa valeur) : positionnement des villes sur la carte de l'application map-ui -->
-  <measure name="Latitude" displayName="Latitude de la ville" sourceProperty="City.Latitude" aggregate="AVG" type="number" scale="5"/>
-  <measure name="Longitude" displayName="Longitude de la ville" sourceProperty="City.Longitude" aggregate="AVG" type="number" scale="5"/>
-
-  <!-- Origine : OBSERVATION (fichiers) ou FORECAST (production) -->
-  <dimension name="Origine" displayName="Origine" sourceProperty="Origin" hasAll="true" allCaption="Toutes les origines">
-    <hierarchy name="H1">
-      <level name="Origine" displayName="Origine"/>
+<cube xmlns="http://www.intersystems.com/deepsee" name="MeteoTemperature" displayName="Météo - Températures par ville" description="Historique (OBSERVATION) et prévisions (FORECAST) de température par ville et par jour." disabled="false" abstract="false" sourceClass="Meteo.Temperature" owner="_SYSTEM" namedFactNums="true" nullReplacement="Non renseigné" countMeasureName="Lignes" countMeasureCaption="Nombre de lignes ville × jour" bucketSize="8" bitmapChunkInMemory="false" defaultListing="Détail" precompute="0" disableListingGroups="false" enableSqlRestrict="false">
+  <dimension name="Origine" displayName="Origine" disabled="false" hasAll="true" allCaption="Toutes les origines" sourceProperty="Origin" type="data" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="Origine" displayName="Origine" disabled="false" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="2">
+      </level>
     </hierarchy>
   </dimension>
-
-  <!-- Jour concerné : année > mois > jour, et mois de l'année -->
-  <dimension name="Date" displayName="Date" sourceProperty="ForecastDate" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
-    <hierarchy name="H1">
-      <level name="Annee" displayName="Année" timeFunction="Year"/>
-      <level name="Mois" displayName="Mois" timeFunction="MonthYear"/>
-      <level name="Jour" displayName="Jour" timeFunction="DayMonthYear"/>
+  <dimension name="Date" displayName="Date" disabled="false" hasAll="true" allCaption="Toutes les dates" sourceProperty="ForecastDate" type="time" calendar="gregorian" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="Annee" displayName="Année" disabled="false" timeFunction="Year" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="3">
+      </level>
+      <level name="Mois" displayName="Mois" disabled="false" timeFunction="MonthYear" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="4">
+      </level>
+      <level name="Jour" displayName="Jour" disabled="false" timeFunction="DayMonthYear" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="5">
+      </level>
     </hierarchy>
   </dimension>
-  <dimension name="MoisAnnee" displayName="Mois de l'année" sourceProperty="ForecastDate" type="time" calendar="gregorian" hasAll="true" allCaption="Tous les mois">
-    <hierarchy name="H1">
-      <level name="MoisDeLAnnee" displayName="Mois" timeFunction="MonthNumber"/>
+  <dimension name="MoisAnnee" displayName="Mois de l&apos;année" disabled="false" hasAll="true" allCaption="Tous les mois" sourceProperty="ForecastDate" type="time" calendar="gregorian" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="MoisDeLAnnee" displayName="Mois" disabled="false" timeFunction="MonthNumber" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="6">
+      </level>
     </hierarchy>
   </dimension>
-
-  <!-- Collecte : jour puis heure (prévisions de la production ; l'historique porte l'instant de son chargement) -->
-  <dimension name="Collecte" displayName="Collecte" sourceProperty="RunAt" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les collectes">
-    <hierarchy name="H1">
-      <level name="JourCollecte" displayName="Jour de collecte" timeFunction="DayMonthYear"/>
-      <level name="HeureCollecte" displayName="Heure de collecte" timeFunction="HourNumber"/>
+  <dimension name="Collecte" displayName="Collecte" disabled="false" hasAll="true" allCaption="Toutes les collectes" sourceProperty="RunAt" type="time" calendar="gregorian" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="JourCollecte" displayName="Jour de collecte" disabled="false" timeFunction="DayMonthYear" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="7">
+      </level>
+      <level name="HeureCollecte" displayName="Heure de collecte" disabled="false" timeFunction="HourNumber" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="8">
+      </level>
     </hierarchy>
   </dimension>
-
-  <!-- Géographie : pays > région > département > ville (références City->...) -->
-  <dimension name="Geographie" displayName="Géographie" hasAll="true" allCaption="Tous les lieux">
-    <hierarchy name="H1">
-      <level name="Pays" displayName="Pays" sourceProperty="City.Department.Region.Country.Name"/>
-      <level name="Region" displayName="Région" sourceProperty="City.Department.Region.Name"/>
-      <level name="Departement" displayName="Département" sourceProperty="City.Department.Name"/>
-      <level name="Ville" displayName="Ville" sourceProperty="City.Name"/>
+  <dimension name="Geographie" displayName="Géographie" disabled="false" hasAll="true" allCaption="Tous les lieux" type="data" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="Pays" displayName="Pays" disabled="false" sourceProperty="City.Department.Region.Country.Name" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="9">
+      </level>
+      <level name="Region" displayName="Région" disabled="false" sourceProperty="City.Department.Region.Name" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="10">
+      </level>
+      <level name="Departement" displayName="Département" disabled="false" sourceProperty="City.Department.Name" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="11">
+      </level>
+      <level name="Ville" displayName="Ville" disabled="false" sourceProperty="City.Name" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="12">
+      </level>
     </hierarchy>
   </dimension>
-
-  <listing name="Détail" displayName="Détail des températures" disabled="false"
-    fieldList="City-&gt;Name AS Ville,%EXTERNAL(ForecastDate) AS Jour,Origin AS Origine,TempMax,TempMin,TempMean AS TempMoy,CurrentTemp AS TempCourante,RunAt AS Collecte,Created"
-    orderBy="ForecastDate DESC"/>
-
+  <measure name="TempMax" displayName="Température max moyenne (°C)" disabled="false" sourceProperty="TempMax" aggregate="AVG" type="number" scale="1" hidden="false" searchable="false" factNumber="1">
+  </measure>
+  <measure name="TempMin" displayName="Température min moyenne (°C)" disabled="false" sourceProperty="TempMin" aggregate="AVG" type="number" scale="1" hidden="false" searchable="false" factNumber="2">
+  </measure>
+  <measure name="TempMoy" displayName="Température moyenne (°C)" disabled="false" sourceProperty="TempMean" aggregate="AVG" type="number" scale="2" hidden="false" searchable="false" factNumber="3">
+  </measure>
+  <measure name="TempMaxRecord" displayName="Température max record (°C)" disabled="false" sourceProperty="TempMax" aggregate="MAX" type="number" scale="1" hidden="false" searchable="false" factNumber="1">
+  </measure>
+  <measure name="TempMinRecord" displayName="Température min record (°C)" disabled="false" sourceProperty="TempMin" aggregate="MIN" type="number" scale="1" hidden="false" searchable="false" factNumber="2">
+  </measure>
+  <measure name="TempCourante" displayName="Température à la collecte (°C)" disabled="false" sourceProperty="CurrentTemp" aggregate="AVG" type="number" scale="1" hidden="false" searchable="false" factNumber="4">
+  </measure>
+  <measure name="Population" displayName="Population de la ville" disabled="false" sourceProperty="City.Population" aggregate="AVG" type="integer" hidden="false" searchable="false" factNumber="5">
+  </measure>
+  <measure name="Latitude" displayName="Latitude de la ville" disabled="false" sourceProperty="City.Latitude" aggregate="AVG" type="number" scale="5" hidden="false" searchable="false" factNumber="6">
+  </measure>
+  <measure name="Longitude" displayName="Longitude de la ville" disabled="false" sourceProperty="City.Longitude" aggregate="AVG" type="number" scale="5" hidden="false" searchable="false" factNumber="7">
+  </measure>
+  <listing name="Détail" displayName="Détail des températures" disabled="false" listingType="table" fieldList="City-&gt;Name AS Ville,%EXTERNAL(ForecastDate) AS Jour,Origin AS Origine,TempMax,TempMin,TempMean AS TempMoy,CurrentTemp AS TempCourante,RunAt AS Collecte,Created" orderBy="ForecastDate DESC" selectMode="2">
+  </listing>
 </cube>
 }
+
+Parameter DOMAIN;
 
 }

@@ -4,6 +4,8 @@
 Class Meteo.Observation Extends %Persistent
 {
 
+Parameter USEEXTENTSET = 1;
+
 Property Station As Meteo.Station [ Required ];
 
 Property ObsDate As %Date [ Required ];
@@ -57,7 +59,7 @@ Trigger AuditInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
 	Do ##class(Meteo.Audit).Insert("Meteo.Observation",{ID})
 }
 
-Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object, Time = BEFORE ]
+Trigger AuditSnapshot [ Event = UPDATE, Foreach = row/object ]
 {
 	Do ##class(Meteo.Audit).Snapshot("Meteo.Observation",{ID})
 }
@@ -103,17 +105,27 @@ Storage Default
 <Value>Created</Value>
 </Value>
 </Data>
-<DataLocation>^Meteo.ObservationD</DataLocation>
+<DataLocation>^Ed0C.BF6v.1</DataLocation>
 <DefaultData>ObservationDefaultData</DefaultData>
-<IdLocation>^Meteo.ObservationD</IdLocation>
-<IndexLocation>^Meteo.ObservationI</IndexLocation>
-<SQLMap name="ExtentIdx">
-<BlockCount>-4</BlockCount>
-</SQLMap>
-<SQLMap name="StationBitmapIdx">
-<BlockCount>-1908</BlockCount>
-</SQLMap>
-<StreamLocation>^Meteo.ObservationS</StreamLocation>
+<ExtentLocation>^Ed0C.BF6v</ExtentLocation>
+<IdLocation>^Ed0C.BF6v.1</IdLocation>
+<Index name="ExtentIdx">
+<Location>^Ed0C.BF6v.2</Location>
+</Index>
+<Index name="IDKEY">
+<Location>^Ed0C.BF6v.1</Location>
+</Index>
+<Index name="ObsDateIdx">
+<Location>^Ed0C.BF6v.3</Location>
+</Index>
+<Index name="StationBitmapIdx">
+<Location>^Ed0C.BF6v.4</Location>
+</Index>
+<Index name="UKObservation">
+<Location>^Ed0C.BF6v.5</Location>
+</Index>
+<IndexLocation>^Ed0C.BF6v.I</IndexLocation>
+<StreamLocation>^Ed0C.BF6v.S</StreamLocation>
 <Type>%Storage.Persistent</Type>
 }
 

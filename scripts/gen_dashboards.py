@@ -5,12 +5,19 @@ Les tableaux de bord s'affichent dans DSW (http://localhost:8480/dsw/index.html)
 Ils s'appuient sur les cubes MeteoObservation et MeteoTemperature (src/Meteo/Cube/).
 
 Usage : python3 scripts/gen_dashboards.py        puis        scripts/load-dashboards.sh
+        python3 scripts/gen_dashboards.py --col  : mêmes pivots et tableaux de bord sur les cubes MeteoObservationCol et MeteoTemperatureCol
+                                                   (tables à stockage colonne), dans src/Meteo/AnalyticsCol/ et le dossier BI « MeteoCol » (sans tiret : dans un nom de document DFI,
+                                                   le tiret sépare les dossiers, « Meteo-Col » créerait Meteo/Col).
 """
+import sys
 from html import escape
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "src" / "Meteo" / "Analytics"
-PIVOT_DIR, DASH_DIR = "Meteo/Pivots", "Meteo"
+COL = "--col" in sys.argv       # variante « stockage colonne » : autres cubes, autre dossier, autre sortie
+ROOT = Path(__file__).resolve().parent.parent / "src" / "Meteo"
+OUT = ROOT / ("AnalyticsCol" if COL else "Analytics")
+PIVOT_DIR, DASH_DIR = ("MeteoCol/Pivots", "MeteoCol") if COL else ("Meteo/Pivots", "Meteo")
+TITLE_SUFFIX = " (stockage colonne)" if COL else ""
 TIME = "2026-12-02T12:00:00.000Z"
 
 # --- Dimensions des cubes ---------------------------------------------------------------------------------------------
@@ -23,7 +30,7 @@ JOUR = "[Date].[H1].[Jour]"
 MOIS = "[MoisAnnee].[H1].[MoisDeLAnnee]"
 SOURCE = "[Source].[H1].[Source]"
 ORIGINE = "[Origine].[H1].[Origine]"
-OBS, TEMP = "METEOOBSERVATION", "METEOTEMPERATURE"
+OBS, TEMP = ("METEOOBSERVATIONCOL", "METEOTEMPERATURECOL") if COL else ("METEOOBSERVATION", "METEOTEMPERATURE")
 TOP_VILLES_DETAIL = 30   # villes du tableau « par ville et par jour » du tableau de bord Prévisions (plus large que les graphiques)
 TOP_VILLES = 10          # villes affichées par défaut (les plus peuplées) tant qu'aucun filtre Ville n'est choisi
 
@@ -159,7 +166,9 @@ class Widget:
 
 
 def dashboard(name, title, description, widgets):
-    attrs = (f'xmlns="http://www.intersystems.com/deepsee/library" name="{escape(name)}" folderName="{DASH_DIR}" title="{escape(title, quote=True)}" '
+    if COL:
+        description = description.replace("MeteoObservation", "MeteoObservationCol").replace("MeteoTemperature", "MeteoTemperatureCol")
+    attrs = (f'xmlns="http://www.intersystems.com/deepsee/library" name="{escape(name)}" folderName="{DASH_DIR}" title="{escape(title + TITLE_SUFFIX, quote=True)}" '
              f'description="{escape(description, quote=True)}" keywords="" owner="" shared="true" public="true" locked="false" resource="" '
              f'timeCreated="{TIME}" createdBy="_SYSTEM" category="" bookCover="" scheme="" worklistCount="2" snapTo="true" snapGrid="true" '
              f'gridRows="12" gridCols="12" canResize="true" canModify="true" showTitleBar="true" titleBarOpacity="" titleBarColor="" '

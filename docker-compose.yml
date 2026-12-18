@@ -1,7 +1,7 @@
 services:
   # The named volume is created root-owned; IRIS runs as irisowner (UID 51773)
   iris-init-perms:
-    image: containers.intersystems.com/intersystems/iris-community:latest-cd
+    image: containers.intersystems.com/intersystems/iris:latest-cd
     profiles: ["init"]   # never started by a plain `up`; run through ./up.sh (`run --rm` deletes it afterwards)
     user: root
     entrypoint: ["sh", "-c", "mkdir -p /iris/databases && chown -R 51773:51773 /iris"]
@@ -17,11 +17,12 @@ services:
   #        ./scripts -> tâches planifiées (tests unitaires, purge des messages d'interop > 30 jours), DSW + MDX2JSON, construction des cubes, métriques Prometheus (étape 8)
   #      Idempotent ; BOOTSTRAP_FORCE=1 rejoue tout. Les données (observations, référentiels) ne sont pas dans le dépôt.
   iris:
-    image: containers.intersystems.com/intersystems/iris-community:latest-cd
+    image: containers.intersystems.com/intersystems/iris:latest-cd
     container_name: todo-iris
     hostname: iris-todo
-    stop_grace_period: 120s   # let IRIS shut down cleanly
-    command: ["--after", "/merge/start-jupyter.sh"]
+    # stop_grace_period: 120s   # let IRIS shut down cleanly
+    # --key : licence (édition non community, plus de limite de 10 Go) copiée dans mgr/ au démarrage ; le dossier ./key n'est pas versionné (.gitignore)
+    command: ["--key", "/key/iris.key", "--after", "/merge/start-jupyter.sh"]
     environment:
       - TZ=Europe/Paris   # heure locale du container (IRIS, Jupyter) ; les horodatages de collecte restent en UTC
       - ISC_CPF_MERGE_FILE=/merge/iris-merge.cpf
@@ -29,6 +30,7 @@ services:
       - ISC_DATA_DIRECTORY=/iris/data   # instance data (config, databases, journals) persisted in the volume
     volumes:
       - ./iris-merge.cpf:/merge/iris-merge.cpf:ro
+      - ./key:/key:ro          # iris.key : licence IRIS
       - ./src:/src:ro          # classes, pivots, tableaux de bord importés par bootstrap-iris.sh
       - ./notebooks:/notebooks
       - ./data:/data           # jeux de données météo (scripts/fetch_meteo.sh) + archive des fichiers Météo-France téléchargés par le flux (data/france/archive)

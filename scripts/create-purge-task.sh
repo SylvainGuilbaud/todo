@@ -11,11 +11,11 @@ iris session IRIS -U %SYS <<'EOS' >> /iris/purge-task.log 2>&1
  set t.Description="Purge quotidienne des messages d'interoperabilite de plus de 30 jours"
  set t.NameSpace="TODO"
  set t.TaskClass="Ens.Util.Tasks.Purge"
- do t.Settings.SetAt(0,"AdditionalNamespaceBitmapMaintenance")
+ do t.Settings.SetAt(1,"AdditionalNamespaceBitmapMaintenance")
  do t.Settings.SetAt(600,"BitMapPurgeMaxDuration")
  do t.Settings.SetAt(1,"BodiesToo")
  do t.Settings.SetAt(1,"KeepIntegrity")
- do t.Settings.SetAt(30,"NumberOfDaysToKeep")
+ do t.Settings.SetAt(7,"NumberOfDaysToKeep")
  do t.Settings.SetAt("All Types","TypesToPurge")
  do t.Settings.SetAt(1,"UseSystemMessagesLog")
  set t.TimePeriod=0
