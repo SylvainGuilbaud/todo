@@ -30,6 +30,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 import meteo_model   # schéma SQL partagé (pyprod/meteo_model.py)
+import meteo_columnar   # jumeaux à stockage colonne (pyprod/meteo_columnar.py)
 
 from intersystems_pyprod import (
     BusinessOperation,
@@ -677,6 +678,7 @@ class TemperatureStoreBO(BusinessOperation):
                     self._n(request.current_temperature) if is_today else "",
                     (request.current_time or "") if is_today else "")
                 rows += 1
+            meteo_columnar.sync_temperature(run_at, request.city_code)      # jumeau à stockage colonne (Meteo.TemperatureCol)
             return Status.OK(), StoreResponse(rows=rows)
         except Exception as e:
             IRISLog.Error(f"TemperatureStoreBO.store ({request.city_name}) : {e}")
@@ -826,6 +828,7 @@ class ObservationStoreBO(BusinessOperation):
                     skipped += 1
                     continue
                 insert_observation.execute(station_id, date, self._num(rr), self._num(tn), self._num(tx), self._num(tm), self._num(ffm))
+                meteo_columnar.sync_observation(station_id, date)       # jumeau à stockage colonne (Meteo.ObservationCol)
                 inserted += 1
             if new_stations:
                 # Nouveaux postes : leur commune devient une ville, et chaque station est (re)rattachée à sa ville

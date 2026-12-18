@@ -160,6 +160,7 @@ def store_capital(spec, record, log):
     """Écrit une capitale. Renvoie (observations insérées, mises à jour, lignes de température)."""
     import iris
     import meteo_model
+    import meteo_columnar       # copie à stockage colonne (pyprod/meteo_columnar.py)
     meteo_model.require_model()
     meteo_model.seed_data_sources()
     iso = record["country"]
@@ -175,6 +176,7 @@ def store_capital(spec, record, log):
             iris.sql.exec("INSERT INTO Meteo.Observation (PrecipMm, TempMin, TempMax, TempAvg, WindAvg, Station, ObsDate) "
                           "VALUES (?, ?, ?, ?, ?, ?, TO_DATE(?, 'YYYY-MM-DD'))", *values, station, day)
             inserted += 1
+        meteo_columnar.sync_observation(station, day)       # jumeau à stockage colonne (upsert)
     # Températures observées (Origin OBSERVATION) : idempotent par (RunAt, ville) ; la température courante est portée par la ligne du jour
     try:
         iris.sql.exec("DELETE FROM Meteo.Temperature WHERE RunAt = ? AND City = ?", record["run_at"], city_code)
@@ -195,4 +197,5 @@ def store_capital(spec, record, log):
                       "VALUES (?, 'FORECAST', ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)",
                       record["run_at"], city_code, day, num(t_max), num(t_min), round((t_max + t_min) / 2, 2))
         rows += 1
+    meteo_columnar.sync_temperature(record["run_at"], city_code)    # jumeau à stockage colonne (remplace la collecte de la ville)
     return inserted, updated, rows

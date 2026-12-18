@@ -203,6 +203,7 @@ def store_rows(spec, rows, log):
     Renvoie (insérées, déjà présentes, nouvelles stations)."""
     import iris
     import meteo_model          # schéma SQL partagé (pyprod/meteo_model.py)
+    import meteo_columnar       # copie à stockage colonne (pyprod/meteo_columnar.py)
     meteo_model.require_model()
     meteo_model.seed_data_sources()
     country_code = meteo_model.resolve_country(spec.code, spec.name)    # Meteo.Country est codé en FIPS : on résout par le nom
@@ -224,5 +225,6 @@ def store_rows(spec, rows, log):
             skipped += 1
             continue
         insert_observation.execute(station, date, num(precip), num(tmin), num(tmax), num(tavg), num(wind))
+        meteo_columnar.sync_observation(station, date)      # jumeau à stockage colonne
         inserted += 1
     return inserted, skipped, new_stations
