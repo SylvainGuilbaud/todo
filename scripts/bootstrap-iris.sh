@@ -146,4 +146,13 @@ os TODO <<OS
 set sc=##class(Meteo.Metrics).Install(\$select("$FORCE"=1:1,1:0))
 write "Métriques d'interopérabilité + applicatives : ",\$select(sc:"OK",1:\$system.Status.GetErrorText(sc)),!
 OS
+# --- 9. tâche quotidienne (12h) : taille exacte des globales de TODO_DATA -> Admin.GlobalSize (lue par notebooks/todo-globales-classes.ipynb)
+log "9. tâche taille des globales"
+os TODO <<'OS'
+set sc=$system.OBJ.Load("/src/Admin/GlobalSize.cls","ck") write "Admin.GlobalSize : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Load("/src/Admin/Cube/GlobalSize.cls","ck") write "Admin.Cube.GlobalSize : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=$system.OBJ.Load("/src/Admin/GlobalSizeTask.cls","ck") write "Admin.GlobalSizeTask : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+set sc=##class(Admin.GlobalSizeTask).Install(12) write "Tâche quotidienne 12h : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+if '##class(%DeepSee.Utils).%CubeExists("AdminGlobalSize")||'##class(%DeepSee.Utils).%GetCubeFactClass("AdminGlobalSize") { set sc=##class(%DeepSee.Utils).%BuildCube("AdminGlobalSize",1,0) write "Cube AdminGlobalSize : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),! }
+OS
 log "terminé"

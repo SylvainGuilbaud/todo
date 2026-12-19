@@ -1,0 +1,29 @@
+<header>
+  <a routerLink="/" class="brand">{{ t.appName }}</a>
+  @if (auth.user(); as user) {
+    <nav>
+      <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">{{ t.overview }}</a>
+      <a routerLink="/explorer" routerLinkActive="on">{{ t.explorer }}</a>
+      <a routerLink="/evolution" routerLinkActive="on">{{ t.evolution }}</a>
+      <a routerLink="/mdx" routerLinkActive="on">{{ t.mdx }}</a>
+    </nav>
+    <span class="who">{{ user }} · {{ auth.namespace() }}</span>
+  } @else { <span class="spacer"></span> }
+  <span class="lang" [attr.title]="t.language">
+    <button type="button" [class.on]="lang === 'fr'" (click)="setLang('fr')">FR</button><button type="button" [class.on]="lang === 'en'" (click)="setLang('en')">EN</button>
+  </span>
+  @if (auth.user()) { <button type="button" (click)="logout()">{{ t.logout }}</button> }
+</header>
+@if (auth.user()) {
+  <div class="snapbar">
+    <span>{{ t.lastCapture }} : <b>{{ fmt(snap.latest()) }}</b></span>
+    <label>{{ t.capture }}
+      <select (change)="snap.select($any($event.target).value)">
+        <option value="latest" [selected]="snap.choice() === 'latest'">{{ t.latestOpt }}</option>
+        @for (c of snap.captures(); track c) { <option [value]="c" [selected]="snap.choice() === c">{{ fmt(c) }}</option> }
+        <option value="all" [selected]="snap.choice() === 'all'">{{ t.allCaptures }}</option>
+      </select>
+    </label>
+  </div>
+}
+<main><router-outlet /></main>

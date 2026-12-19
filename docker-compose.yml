@@ -76,6 +76,15 @@ services:
       - "127.0.0.1:4201:80"
     networks: [todo-net]
 
+  # Taille des globales de TODO_DATA (application Angular sur le cube AdminGlobalSize, API REST DeepSee) : http://localhost:4202
+  admin-ui:
+    build: ./admin-ui
+    container_name: todo-admin-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4202:80"
+    networks: [todo-net]
+
   # ---------------------------------------------------------------------------------------------------------------------------
   # Observabilité (voir monitoring/) : Prometheus (métriques IRIS) + Loki/Alloy (messages.log) + Grafana (tableaux de bord TODO)
   #   Grafana    http://localhost:43000   (admin / admin ; lecture anonyme activée)   dossier « TODO » : dashboards provisionnés

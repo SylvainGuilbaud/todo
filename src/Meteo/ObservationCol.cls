@@ -66,6 +66,11 @@ Storage Default
 <ColumnarGlobal>^Ed0C.Cixx.1.V2</ColumnarGlobal>
 <Structure>vector</Structure>
 </Data>
+<Data name="_CDM_ObsYear">
+<Attribute>ObsYear</Attribute>
+<ColumnarGlobal>^Ed0C.Cixx.1.V9</ColumnarGlobal>
+<Structure>vector</Structure>
+</Data>
 <Data name="_CDM_PrecipMm">
 <Attribute>PrecipMm</Attribute>
 <ColumnarGlobal>^Ed0C.Cixx.1.V3</ColumnarGlobal>

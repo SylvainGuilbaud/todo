@@ -1,0 +1,12 @@
+header { display: flex; align-items: center; gap: 1rem; padding: .6rem 1.2rem; background: #1f3a5f; color: #fff; }
+.brand { color: #fff; text-decoration: none; font-weight: 600; }
+nav { display: flex; gap: .3rem; margin-right: auto; margin-left: 1rem; }
+nav a { color: #fffc; text-decoration: none; padding: .2rem .7rem; border-radius: 4px; }
+nav a.on { background: #fff3; color: #fff; }
+.who { opacity: .8; font-size: .9rem; }
+header button { background: transparent; color: #fff; border: 1px solid #fff8; border-radius: 4px; padding: .25rem .7rem; cursor: pointer; }
+main { padding: 1.2rem; max-width: 1500px; margin: 0 auto; }
+.spacer { margin-right: auto; }
+.lang { display: inline-flex; } .lang button { border-radius: 0; padding: .25rem .5rem; } .lang button:first-child { border-radius: 4px 0 0 4px; } .lang button:last-child { border-radius: 0 4px 4px 0; border-left: 0; } header .lang button.on { background: #fff3; font-weight: 700; }
+.snapbar { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; padding: .4rem 1.2rem; background: #e8edf5; border-bottom: 1px solid #d3dbe8; font-size: .9rem; }
+.snapbar label { display: flex; gap: .5rem; align-items: center; } .snapbar select { padding: .2rem .4rem; }
