@@ -8,7 +8,7 @@ Class Admin.Cube.GlobalSize Extends %DeepSee.CubeDefinition [ DependsOn = Admin.
 /// Cube definition from Architect.
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="AdminGlobalSize" displayName="Admin - Taille des globales" description="Taille exacte des globales de TODO_DATA par jour : famille, classe propriétaire, globale." disabled="false" abstract="false" sourceClass="Admin.GlobalSize" owner="_SYSTEM" namedFactNums="true" nullReplacement="Sans classe" countMeasureName="Globales" countMeasureCaption="Nombre de globales" bucketSize="8" bitmapChunkInMemory="false" defaultListing="Détail" precompute="0" disableListingGroups="false" enableSqlRestrict="false">
+<cube xmlns="http://www.intersystems.com/deepsee" name="AdminGlobalSize" displayName="Admin - Taille des globales" description="Taille exacte des globales de toutes les bases du namespace par jour : base, famille, classe propriétaire, globale." disabled="false" abstract="false" sourceClass="Admin.GlobalSize" owner="_SYSTEM" namedFactNums="true" nullReplacement="Sans classe" countMeasureName="Globales" countMeasureCaption="Nombre de globales" bucketSize="8" bitmapChunkInMemory="false" defaultListing="Détail" precompute="0" disableListingGroups="false" enableSqlRestrict="false">
   <dimension name="Date" displayName="Date du cliché" disabled="false" hasAll="true" allCaption="Toutes les dates" sourceProperty="RunAt" type="time" calendar="gregorian" hidden="false" showHierarchies="default">
     <hierarchy name="H1" disabled="false" hidden="false">
       <level name="Annee" displayName="Année" disabled="false" timeFunction="Year" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="2">
@@ -63,6 +63,12 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
       </level>
     </hierarchy>
   </dimension>
+  <dimension name="Base" displayName="Base de données" disabled="false" hasAll="true" allCaption="Toutes les bases" type="data" hidden="false" showHierarchies="default">
+    <hierarchy name="H1" disabled="false" hidden="false">
+      <level name="Base" displayName="Base de données" disabled="false" sourceProperty="DatabaseDir" list="false" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="15">
+      </level>
+    </hierarchy>
+  </dimension>
   <dimension name="Taille" displayName="Tranche de taille" disabled="false" hasAll="true" allCaption="Toutes les tailles" type="data" hidden="false" showHierarchies="default">
     <hierarchy name="H1" disabled="false" hidden="false">
       <level name="Tranche" displayName="Tranche de taille" disabled="false" sourceProperty="UsedMB" list="false" rangeExpression="(,0.1]:&lt; 0,1 Mo;(0.1,1]:0,1 à 1 Mo;(1,10]:1 à 10 Mo;(10,100]:10 à 100 Mo;(100,1000]:100 Mo à 1 Go;(1000,]:&gt; 1 Go;" useDisplayValue="false" useAsFilter="true" hidden="false" factNumber="11">
@@ -75,7 +81,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </measure>
   <measure name="PlusGrosse" displayName="Plus grosse globale (Mo)" disabled="false" sourceProperty="UsedMB" aggregate="MAX" type="number" scale="1" hidden="false" searchable="false" factNumber="1">
   </measure>
-  <listing name="Détail" displayName="Détail des globales" disabled="false" listingType="table" fieldList="RunAt AS Cliche,GlobalName AS Globale,Owner AS Classe,Family AS Famille,UsedMB AS MoUtilises,AllocatedMB AS MoAlloues" orderBy="UsedMB DESC" selectMode="2">
+  <listing name="Détail" displayName="Détail des globales" disabled="false" listingType="table" fieldList="RunAt AS Cliche,GlobalName AS Globale,Owner AS Classe,Family AS Famille,DatabaseDir AS Base,UsedMB AS MoUtilises,AllocatedMB AS MoAlloues" orderBy="UsedMB DESC" selectMode="2">
   </listing>
 </cube>
 }

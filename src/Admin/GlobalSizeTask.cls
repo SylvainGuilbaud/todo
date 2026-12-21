@@ -1,6 +1,9 @@
-/// Tâche planifiée (tous les jours à midi) : mesure la taille <b>exacte</b> de toutes les globales de la base de données du namespace
+/// Tâche planifiée (tous les jours à midi) : mesure la taille <b>exacte</b> de toutes les globales des bases de données de un ou plusieurs namespaces
+/// (toutes les bases auxquelles ils sont mappés, ou seulement celles listées dans <property>Databases</property>)
 /// (<method>%GlobalEdit.GetGlobalSize</method> en mode non estimé, l'équivalent de <code>^%GSIZE</code> exact) et consigne un cliché
-/// dans <class>Admin.GlobalSize</class>. Dure ~2 min pour la base TODO_DATA. Installation : <method>Install</method>.
+/// dans <class>Admin.GlobalSize</class> (toujours dans le namespace où la tâche est installée : une seule interface d'administration).
+/// Les classes propriétaires sont lues dans le dictionnaire de chaque namespace mesuré, ce qui exige que le package Admin y soit mappé
+/// (voir <method>MapPackage</method>). Dure ~2 min pour la base TODO_DATA. Installation : <method>Install</method>.
 Class Admin.GlobalSizeTask Extends %SYS.Task.Definition
 {
 
@@ -9,36 +12,43 @@ Parameter TaskName = "Admin - taille des globales";
 /// Nombre de jours d'historique conservés.
 Property KeepDays As %Integer [ InitialExpression = 30 ];
 
+/// Répertoires des bases à mesurer, séparés par « ; ». Vide : toutes les bases mappées par les namespaces mesurés.
+Property Databases As %String(MAXLEN = 2000);
+
+/// Namespaces à mesurer, séparés par « ; ». Vide : le namespace de la tâche.
+Property Namespaces As %String(MAXLEN = 500) [ InitialExpression = "TODO;PHARMA" ];
+
 Method OnTask() As %Status
 {
-	Quit ##class(Admin.GlobalSizeTask).Measure(..KeepDays)
+	Quit ##class(Admin.GlobalSizeTask).Measure(..KeepDays,..Databases,..Namespaces)
 }
 
-/// Mesure toutes les globales de la base qui porte les données du namespace courant, ajoute un cliché, purge l'historique.
-ClassMethod Measure(pKeepDays As %Integer = 30) As %Status
+/// Mesure toutes les globales des bases des namespaces pNamespaces (« ; » ; vide : le courant) ou de pDatabases (répertoires séparés par « ; »), ajoute un cliché, purge l'historique.
+ClassMethod Measure(pKeepDays As %Integer = 30, pDatabases As %String = "", pNamespaces As %String = "") As %Status
 {
 	Set tSC=$$$OK
 	Try {
-		Set tNS=$NAMESPACE
-		// base de données du namespace : celle qui porte une globale applicative connue (^Meteo.StationD)
-		Set tDir=""
-		Set tRS=##class(%SQL.Statement).%ExecDirect(,"SELECT Name, Location FROM %SYS.GlobalQuery_NameSpaceList(?,'Meteo.StationD',0,0,0)",tNS)
-		If tRS.%Next() Set tDir=tRS.%GetData(2)
-		If tDir="" Set tSC=$$$ERROR($$$GeneralError,"Base de données du namespace "_tNS_" introuvable") Quit
+		Set tHome=$NAMESPACE
+		For i=1:1:$Length(pDatabases,";") { Set tD=$ZSTRIP($Piece(pDatabases,";",i),"<>W") If tD'="" Set tWanted(tD)="" }
+		If pNamespaces="" Set pNamespaces=tHome
 		Set tRun=$ZDATETIME($HOROLOG,3)
-		Set tList=##class(%SQL.Statement).%ExecDirect(,"SELECT Name, Location FROM %SYS.GlobalQuery_NameSpaceList(?,'*',0,0,0)",tNS)
-		Do ..LoadOwners(.tStore,.tExt)
+		// 1. collecte dans chaque namespace (les classes propriétaires dépendent de son dictionnaire)
 		Set tN=0
+		For i=1:1:$Length(pNamespaces,";") {
+			Set tNS=$ZSTRIP($Piece(pNamespaces,";",i),"<>W")
+			If tNS="" Continue
+			Set tSC=..Collect(tNS,.tWanted,.tRows,.tN) Quit:$$$ISERR(tSC)
+		}
+		If $$$ISERR(tSC) Quit
+		If tN=0 Set tSC=$$$ERROR($$$GeneralError,"Aucune globale à mesurer dans les namespaces "_pNamespaces) Quit
+		// 2. enregistrement dans le namespace de la tâche
 		TSTART  // le cliché n'est visible qu'une fois complet
-		While tList.%Next() {
-			If tList.%GetData(2)'=tDir Continue
-			Set tName=tList.%GetData(1)
-			Do ##class(%GlobalEdit).GetGlobalSize("^^"_tDir,tName,.tAlloc,.tUsed,0)
+		For k=1:1:tN {
+			Set tR=tRows(k)
 			Set tRow=##class(Admin.GlobalSize).%New()
-			Set tRow.RunAt=tRun,tRow.DatabaseDir=tDir,tRow.GlobalName=tName,tRow.UsedMB=tUsed,tRow.AllocatedMB=tAlloc
-			Set tOwn=..OwnerOf(tName,.tStore,.tExt),tRow.Family=..FamilyOf(tName,tOwn),tRow.Owner=$Select(tOwn="":..#NOCLASS,1:tOwn),tRow.Latest=1
+			Set tRow.RunAt=tRun,tRow.DatabaseDir=$List(tR,1),tRow.GlobalName=$List(tR,2),tRow.AllocatedMB=$List(tR,3),tRow.UsedMB=$List(tR,4)
+			Set tRow.Family=$List(tR,5),tRow.Owner=$List(tR,6),tRow.Latest=1
 			Set tSC=tRow.%Save() Quit:$$$ISERR(tSC)
-			Set tN=tN+1
 		}
 		If $$$ISERR(tSC) { TROLLBACK  Quit }
 		TCOMMIT
@@ -53,6 +63,58 @@ ClassMethod Measure(pKeepDays As %Integer = 30) As %Status
 		&sql(DELETE FROM Admin.GlobalSize WHERE RunAt < :tLimit)
 	} Catch ex { Set tSC=ex.AsStatus() }
 	Quit tSC
+}
+
+/// Bases exclues de la mesure (noms de bases, séparés par « ; »).
+Parameter EXCLUDED = "ENSLIB;IRISLIB";
+
+/// Vrai si le répertoire de base pDir est celui d'une base exclue (dernier élément du chemin, sans tenir compte de la casse).
+ClassMethod IsExcluded(pDir As %String) As %Boolean
+{
+	Set tName=$ZCONVERT($Piece($ZSTRIP(pDir,">","/"),"/",*),"U")
+	Quit (";"_..#EXCLUDED_";")[(";"_tName_";")
+}
+
+/// Mesure, dans le namespace pNS, les globales de ses bases : pRows(n)=$ListBuild(base, globale, Mo alloués, Mo utilisés, famille, classe) ; pN = nombre de lignes.
+/// Une même globale d'une même base n'est retenue qu'une fois, même si plusieurs namespaces y accèdent.
+ClassMethod Collect(pNS As %String, ByRef pWanted, ByRef pRows, ByRef pN As %Integer) As %Status
+{
+	Set tSC=$$$OK
+	Try {
+		New $NAMESPACE
+		Set $NAMESPACE=pNS
+		Set tList=##class(%SQL.Statement).%ExecDirect(,"SELECT Name, Location FROM %SYS.GlobalQuery_NameSpaceList(?,'*',0,0,0)",pNS)
+		Do ..LoadOwners(.tStore,.tExt)
+		While tList.%Next() {
+			Set tDir=tList.%GetData(2),tName=tList.%GetData(1)
+			If tDir="" Continue
+			If ..IsExcluded(tDir) Continue
+			If $Data(pWanted),'$Data(pWanted(tDir)) Continue
+			If $Data(pSeen(tDir,tName)) Continue
+			Set pSeen(tDir,tName)=""
+			Set tAlloc=0,tUsed=0
+			Do ##class(%GlobalEdit).GetGlobalSize("^^"_tDir,tName,.tAlloc,.tUsed,0)
+			Set tOwn=..OwnerOf(tName,.tStore,.tExt)
+			Set pN=pN+1,pRows(pN)=$ListBuild(tDir,tName,tAlloc,tUsed,..FamilyOf(tName,tOwn),$Select(tOwn="":..#NOCLASS,1:tOwn))
+		}
+	} Catch ex { Set tSC=ex.AsStatus() }
+	Quit tSC
+}
+
+/// Namespaces mesurés par défaut (valeur initiale de la propriété Namespaces).
+ClassMethod NamespacesDefault() As %String [ CodeMode = expression ]
+{
+"TODO;PHARMA"
+}
+
+/// Mappe le package Admin (base de code pDB) dans le namespace pNS, pour que la tâche puisse y exécuter son code et lire le dictionnaire de classes.
+ClassMethod MapPackage(pNS As %String, pDB As %String = "TODO_CODE") As %Status
+{
+	New $NAMESPACE
+	Set $NAMESPACE="%SYS"
+	If ##class(Config.MapPackages).Exists(pNS,"Admin") Quit $$$OK
+	Set tProp("Database")=pDB
+	Quit ##class(Config.MapPackages).Create(pNS,"Admin",.tProp)
 }
 
 /// Libellé de la classe propriétaire d'une globale partagée par plusieurs classes (^DeepSee.Fact, ^Ens.BusinessProcessD...) : aucune classe n'en est propriétaire.
@@ -140,6 +202,8 @@ ClassMethod Reclassify() As %Status
 ClassMethod Install(pHour As %Integer = 12) As %Status
 {
 	Set tNS=$NAMESPACE
+	// la tâche lit le dictionnaire de chaque namespace mesuré (par défaut PHARMA en plus de celui-ci) : le package Admin doit y être mappé
+	If $Piece(..NamespacesDefault(),";",2)'="" { Set tSC=..MapPackage($Piece(..NamespacesDefault(),";",2)) If $$$ISERR(tSC) Quit tSC }
 	New $NAMESPACE
 	Set $NAMESPACE="%SYS"
 	Set tName=..#TaskName
@@ -147,7 +211,7 @@ ClassMethod Install(pHour As %Integer = 12) As %Status
 	While tRS.%Next() { Do ##class(%SYS.Task).%DeleteId(tRS.%Get("ID")) }
 	Set tTask=##class(%SYS.Task).%New()
 	Set tTask.Name=tName
-	Set tTask.Description="Taille exacte des globales de la base TODO_DATA (historique dans Admin.GlobalSize), tous les jours à "_pHour_"h"
+	Set tTask.Description="Taille exacte des globales des bases des namespaces TODO et PHARMA (historique dans Admin.GlobalSize), tous les jours à "_pHour_"h"
 	Set tTask.NameSpace=tNS
 	Set tTask.TaskClass="Admin.GlobalSizeTask"
 	Set tTask.TimePeriod=0

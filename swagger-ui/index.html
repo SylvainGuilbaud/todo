@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>API de l'instance IRIS - Swagger UI</title>
+  <link rel="stylesheet" href="swagger-ui/swagger-ui.css">
+  <style>
+    body { margin: 0; }
+    #entete { padding: 10px 20px; background: #1b1b1b; color: #fff; font: 14px sans-serif; }
+    #entete b { font-size: 16px; }
+    #erreur { padding: 20px; font: 14px sans-serif; color: #b00020; }
+    .swagger-ui .topbar .download-url-wrapper .select-label span { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="entete"><b>API de l'instance IRIS</b> — liste construite à l'ouverture depuis la découverte <code>/api/mgmnt/</code> (applications REST de tous les namespaces)</div>
+  <form id="connexion" style="display:none; padding:20px; font:14px sans-serif">
+    <p><b>Connexion à IRIS</b> (authentification par mot de passe de l'instance ; conservée pour l'onglet seulement)</p>
+    <input id="utilisateur" placeholder="Utilisateur" autocomplete="username" required>
+    <input id="motdepasse" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+    <button type="submit">Se connecter</button>
+    <span id="echec" style="color:#b00020; margin-left:10px"></span>
+  </form>
+  <div id="erreur"></div>
+  <div id="swagger-ui"></div>
+  <script src="swagger-ui/swagger-ui-bundle.js"></script>
+  <script src="swagger-ui/swagger-ui-standalone-preset.js"></script>
+  <script>
+    // Applications dont la spécification IRIS (générée depuis la table d'URL) est remplacée par une description OpenAPI 3 écrite à la main, servie par l'application elle-même
+    const SPEC_DETAILLEE = { '/pharma/api': '/pharma/api/openapi' };
+
+    // Identifiants IRIS : demandés par un formulaire, gardés dans sessionStorage et envoyés explicitement (en-tête Basic) à CHAQUE requête.
+    // Le navigateur ne rejoue pas seul les identifiants d'un chemin (/api/) vers un autre (/pharma/api/) pour les appels fetch.
+    const entete = () => { const a = sessionStorage.getItem('iris-auth'); return a ? { Authorization: 'Basic ' + a } : {}; };
+
+    function demanderIdentifiants(message) {
+      document.getElementById('echec').textContent = message || '';
+      const f = document.getElementById('connexion');
+      f.style.display = 'block';
+      f.onsubmit = e => {
+        e.preventDefault();
+        const u = document.getElementById('utilisateur').value, m = document.getElementById('motdepasse').value;
+        sessionStorage.setItem('iris-auth', btoa(unescape(encodeURIComponent(u + ':' + m))));
+        f.style.display = 'none';
+        demarrer();
+      };
+    }
+
+    function demarrer() {
+      document.getElementById('erreur').textContent = '';
+      fetch('/api/mgmnt/', { headers: entete() })
+        .then(r => {
+          if (r.status === 401 || r.status === 403) { sessionStorage.removeItem('iris-auth'); demanderIdentifiants(sessionStorage.length ? '' : 'Identifiants refusés'); return null; }
+          if (!r.ok) throw new Error('/api/mgmnt/ : HTTP ' + r.status);
+          return r.json();
+        })
+        .then(apps => {
+          if (!apps) return;
+          const urls = apps
+            .filter(a => a.enabled && (a.swaggerSpec || SPEC_DETAILLEE[a.name]))
+            .map(a => ({ name: a.name + '  (' + a.namespace + ')', url: SPEC_DETAILLEE[a.name] || a.swaggerSpec, ordre: a.name.startsWith('/pharma') ? 0 : 1 }))
+            .sort((a, b) => a.ordre - b.ordre || a.name.localeCompare(b.name))
+            .map(({ name, url }) => ({ name, url }));
+          SwaggerUIBundle({
+            urls,
+            'urls.primaryName': urls[0] && urls[0].name,
+            dom_id: '#swagger-ui',
+            deepLinking: true,
+            docExpansion: 'list',
+            tryItOutEnabled: true,
+            presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+            layout: 'StandaloneLayout',
+            // spécifications et « Try it out » : toujours avec les identifiants saisis
+            requestInterceptor: req => { Object.assign(req.headers, entete()); return req; }
+          });
+        })
+        .catch(e => { document.getElementById('erreur').textContent = 'Impossible de lister les API : ' + e.message; });
+    }
+
+    sessionStorage.getItem('iris-auth') ? demarrer() : demanderIdentifiants();
+  </script>
+</body>
+</html>

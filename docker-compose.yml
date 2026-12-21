@@ -85,6 +85,25 @@ services:
       - "127.0.0.1:4202:80"
     networks: [todo-net]
 
+  # Swagger UI : toutes les API REST de l'instance IRIS (liste lue à l'ouverture dans /api/mgmnt/, tous namespaces), dont l'API PHARMA : http://localhost:4203
+  # Image construite depuis ./swagger-ui ; nginx relaie tout ce qui n'est pas la page vers la web gateway (même origine). Authentification : celle d'IRIS (fenêtre du navigateur).
+  swagger-ui:
+    build: ./swagger-ui
+    container_name: todo-swagger-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4203:80"
+    networks: [todo-net]
+
+  # Portail de workflow PHARMA (Angular) : http://localhost:4204 (comptes de démo, mot de passe IRIS4Good/)
+  pharma-ui:
+    build: ./pharma-ui
+    container_name: todo-pharma-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4204:80"
+    networks: [todo-net]
+
   # ---------------------------------------------------------------------------------------------------------------------------
   # Observabilité (voir monitoring/) : Prometheus (métriques IRIS) + Loki/Alloy (messages.log) + Grafana (tableaux de bord TODO)
   #   Grafana    http://localhost:43000   (admin / admin ; lecture anonyme activée)   dossier « TODO » : dashboards provisionnés

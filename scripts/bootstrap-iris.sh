@@ -14,6 +14,8 @@
 #   6. démarrage de la production + démarrage automatique
 #   7. construction des cubes (seulement s'ils sont vides)
 #   8. observabilité : métriques d'interopérabilité + métriques applicatives pour Prometheus (voir monitoring/)
+#   9. tâche quotidienne de taille des globales
+#  10. démonstration PHARMA (namespace PHARMA : classes, workflow, données synthétiques, cubes, flux pyprod) : scripts/bootstrap-pharma.sh
 # Les DONNÉES (observations, référentiels) ne viennent pas du dépôt : voir notebooks/ et scripts/fetch_meteo.sh.
 # Journal : /iris/bootstrap.log
 set -u
@@ -155,4 +157,6 @@ set sc=$system.OBJ.Load("/src/Admin/GlobalSizeTask.cls","ck") write "Admin.Globa
 set sc=##class(Admin.GlobalSizeTask).Install(12) write "Tâche quotidienne 12h : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 if '##class(%DeepSee.Utils).%CubeExists("AdminGlobalSize")||'##class(%DeepSee.Utils).%GetCubeFactClass("AdminGlobalSize") { set sc=##class(%DeepSee.Utils).%BuildCube("AdminGlobalSize",1,0) write "Cube AdminGlobalSize : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),! }
 OS
+# --- 10. démonstration PHARMA (distributeur pharmaceutique) : namespace PHARMA, voir scripts/bootstrap-pharma.sh (PHARMA_SIM=0 : sans commandes simulées)
+sh /scripts/bootstrap-pharma.sh
 log "terminé"

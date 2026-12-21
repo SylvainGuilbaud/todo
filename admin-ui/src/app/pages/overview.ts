@@ -5,7 +5,7 @@ import { FamilyService } from '../deepsee/families';
 import { DeepSeeService } from '../deepsee/deepsee.service';
 import type { Grid } from '../deepsee/deepsee.models';
 import { MEASURES, from } from '../deepsee/queries';
-import { SnapshotService } from '../deepsee/snapshot.service';
+import { SnapshotService, BASE_LEVEL } from '../deepsee/snapshot.service';
 import { T, formatNumber } from '../i18n';
 import { ChartView } from '../widgets/chart';
 import { DataTable } from '../widgets/data-table';
@@ -42,6 +42,18 @@ const GREY = '#b8bec8';   // « Sans classe » : grisé, hors code couleur des f
         <div class="card"><b>{{ total().alloc }}</b><span>{{ t.allocMb }}</span></div>
         <div class="card"><b>{{ total().count }}</b><span>{{ t.globalsCount }}</span></div>
       </div>
+      <section class="panel bases"><h2>{{ t.byDatabase }} <small>{{ t.clickDatabase }}</small></h2>
+        <table class="fam">
+          <thead><tr><th>{{ t.database }}</th>@for (c of d.bases.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <tbody>
+            @for (r of d.bases.rows; track r.key) {
+              <tr [class.on]="snap.database() === (r.key || r.label)" (click)="pickDatabase(r.key || r.label)">
+                <th>{{ r.label }}</th>
+                @for (v of r.formatted; track $index) { <td>{{ v }}</td> }
+              </tr>
+            }
+          </tbody>
+        </table></section>
       <div class="crumbs">
         <button type="button" (click)="family.set(null); klass.set(null)" [class.on]="!family()">{{ t.allFamilies }}</button>
         @if (family(); as f) { › <button type="button" [style.border-color]="colorFamily(f.key)" (click)="klass.set(null)" [class.on]="!klass()">{{ f.label }}</button> }
@@ -81,13 +93,14 @@ const GREY = '#b8bec8';   // « Sans classe » : grisé, hors code couleur des f
     table.fam thead th { background: #eef1f5; text-align: right; } table.fam tbody th { text-align: left; font-weight: 500; }
     table.fam td { text-align: right; font-variant-numeric: tabular-nums; } table.fam tbody tr { cursor: pointer; } table.fam tbody tr:hover, table.fam tr.on { background: #f0f5ff; }
     table.fam i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .4rem; vertical-align: -1px; }
+    section.bases { margin-bottom: 1rem; } section.bases table.fam { max-width: 60rem; }
     .legend { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: 0; margin: 0 0 .6rem; font-size: .85rem; }
     .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }`,
 })
 export class Overview {
   private readonly api = inject(DeepSeeService);
   private readonly familiesSvc = inject(FamilyService);
-  private readonly snap = inject(SnapshotService);
+  protected readonly snap = inject(SnapshotService);
   private F() { return from(this.snap.filters()); }
   /** Idem F() avec, si une famille est choisie, un filtre sur cette famille (les globales affichées lui appartiennent). */
   private FF(fam?: string) { return from([...this.snap.filters(), ...(fam ? [`[Famille].[H1].[Famille].&[${fam}]`] : [])]); }
@@ -100,17 +113,18 @@ export class Overview {
   readonly fam = rxResource({ stream: () => this.familiesSvc.map$ }).value;
 
   readonly data = rxResource({
-    params: () => this.snap.choice(),
+    params: () => ({ c: this.snap.choice(), d: this.snap.database() }),
     stream: () => forkJoin({
       total: this.api.executeMdx(`SELECT ${MEASURES} ON 0 ${this.F()}`),
       familles: this.api.executeMdx(`SELECT ${M} ON 0, NON EMPTY [Famille].[H1].[Famille].Members ON 1 ${this.F()}`),
       synthese: this.api.executeMdx(`SELECT ${MEASURES} ON 0, NON EMPTY [Famille].[H1].[Famille].Members ON 1 ${this.F()}`),
+      bases: this.api.executeMdx(`SELECT ${MEASURES} ON 0, NON EMPTY ${BASE_LEVEL}.Members ON 1 ${from(this.snap.filters().filter(f => !f.startsWith(BASE_LEVEL)))}`),
     }),
   });
 
   /** Classes : les 15 plus grosses, ou celles de la famille choisie (drilldown famille › classe). */
   readonly classes = rxResource({
-    params: () => ({ f: this.family(), c: this.snap.choice() }),
+    params: () => ({ f: this.family(), c: this.snap.choice(), d: this.snap.database() }),
     stream: ({ params: { f: params } }) => mergeDup$(this.api.executeMdx(params
       ? `SELECT ${M} ON 0, NON EMPTY HEAD(ORDER([Famille].[H1].[Famille].&[${params.key}].Children,[Measures].[MoUtilises],BDESC),25) ON 1 ${this.F()}`
       : `SELECT ${M} ON 0, NON EMPTY HEAD(ORDER([Classe].[H1].[Classe].Members,[Measures].[MoUtilises],BDESC),15) ON 1 ${this.F()}`)),
@@ -118,7 +132,7 @@ export class Overview {
 
   /** Globales : celles de la classe choisie (drilldown classe › globale), sinon les 15 plus grosses. */
   readonly globals = rxResource({
-    params: () => ({ k: this.klass(), f: this.family(), c: this.snap.choice() }),
+    params: () => ({ k: this.klass(), f: this.family(), c: this.snap.choice(), d: this.snap.database() }),
     stream: ({ params: { k: params, f: fam } }) => this.api.executeMdx(params
       ? `SELECT {[Measures].[MoUtilises],[Measures].[MoAlloues]} ON 0, NON EMPTY ORDER(${this.classChildren(params.key)},[Measures].[MoUtilises],BDESC) ON 1 ${this.FF(fam?.key)}`
       : `SELECT {[Measures].[MoUtilises],[Measures].[MoAlloues]} ON 0, NON EMPTY HEAD(ORDER([Globale].[H1].[Globale].Members,[Measures].[MoUtilises],BDESC),15) ON 1 ${this.FF(fam?.key)}`),
@@ -137,6 +151,11 @@ export class Overview {
   readonly classColors = computed(() => (this.classes.value()?.rows ?? []).map(r => this.colorClass(r.key || r.label)));
   readonly globalSeriesColors = computed(() => { const c = this.colorClass(this.klass()?.key ?? ''); return [c, c + '66']; });
 
+  pickDatabase(dir: string) {
+    this.snap.selectDatabase(this.snap.database() === dir ? '' : dir);
+    this.family.set(null);
+    this.klass.set(null);
+  }
   pickFamily(i: number) {
     const r = this.data.value()?.familles.rows[i];
     if (!r) return;

@@ -3,6 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { FamilyService } from '../deepsee/families';
 import { DeepSeeService } from '../deepsee/deepsee.service';
 import { CUBE } from '../deepsee/queries';
+import { SnapshotService } from '../deepsee/snapshot.service';
 import { T } from '../i18n';
 import { ChartView } from '../widgets/chart';
 import { DataTable } from '../widgets/data-table';
@@ -24,9 +25,11 @@ export class Evolution {
   protected readonly t = T;
   private readonly api = inject(DeepSeeService);
   private readonly fam = inject(FamilyService);
+  private readonly snap = inject(SnapshotService);
   readonly colors = computed(() => (this.data.value()?.colKeys ?? []).map(c => this.fam.color(c)));
   readonly data = rxResource({
+    params: () => this.snap.database(),
     stream: () => this.api.executeMdx(
-      `SELECT NON EMPTY [Famille].[H1].[Famille].Members ON 0, NON EMPTY [Date].[H1].[Jour].Members ON 1 FROM [${CUBE}] WHERE [Measures].[MoUtilises]`),
+      `SELECT NON EMPTY [Famille].[H1].[Famille].Members ON 0, NON EMPTY [Date].[H1].[Jour].Members ON 1 FROM [${CUBE}] WHERE [Measures].[MoUtilises]${this.snap.dbFilters().map(f => ' %FILTER ' + f).join('')}`),
   });
 }

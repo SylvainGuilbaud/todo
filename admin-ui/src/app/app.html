@@ -17,6 +17,12 @@
 @if (auth.user()) {
   <div class="snapbar">
     <span>{{ t.lastCapture }} : <b>{{ fmt(snap.latest()) }}</b></span>
+    <label>{{ t.database }}
+      <select (change)="snap.selectDatabase($any($event.target).value)">
+        <option value="" [selected]="!snap.database()">{{ t.allDatabases }}</option>
+        @for (d of snap.databases(); track d) { <option [value]="d" [selected]="snap.database() === d">{{ d }}</option> }
+      </select>
+    </label>
     <label>{{ t.capture }}
       <select (change)="snap.select($any($event.target).value)">
         <option value="latest" [selected]="snap.choice() === 'latest'">{{ t.latestOpt }}</option>

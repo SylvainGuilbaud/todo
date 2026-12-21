@@ -19,7 +19,7 @@ const FR = {
   login: 'Connexion', user: 'Utilisateur', password: 'Mot de passe', namespace: 'Namespace', signIn: 'Se connecter',
   badCreds: 'Identifiants refusés.', error: 'Erreur',
   // vue d'ensemble
-  ovTitle: 'Taille des globales de TODO_DATA',
+  ovTitle: 'Taille des globales du namespace (toutes bases)',
   ovIntro: "Dernier cliché de la tâche quotidienne (cube AdminGlobalSize, API REST DeepSee). Cliquer sur une famille puis sur une classe pour descendre jusqu'aux globales.",
   allFamilies: 'Toutes les familles', byFamily: 'Par famille (Mo utilisés)', clickFamily: '— clic : classes de la famille',
   clickClass: '— clic : globales de la classe', top15Classes: '15 classes les plus volumineuses', classesOf: 'Classes de', familySummary: 'Synthèse par famille',
@@ -37,6 +37,7 @@ const FR = {
   mdxTitle: 'Console MDX', mdxIntro: 'Exécute une requête MDX sur le cube AdminGlobalSize via', run: 'Exécuter', chart: 'Graphique',
   tableOnly: '(tableau seul)', columns: 'Colonnes', bars: 'Barres', pie: 'Secteurs', lines: 'Courbes', rowsWord: 'ligne(s)', executed: 'requête exécutée :',
   language: 'Langue',
+  database: 'Base de données', allDatabases: 'Toutes les bases (vue transverse)', byDatabase: 'Par base de données', clickDatabase: '— clic : filtrer sur la base',
   lastCapture: 'Dernière capture', capture: 'Capture', latestOpt: 'Dernière capture', allCaptures: 'Toutes les captures (cumul)',
   evNote: 'Toutes les captures (le filtre Capture ne s\'applique pas à cet écran).',
 };
@@ -46,7 +47,7 @@ const EN: typeof FR = {
   loading: 'Loading…',
   login: 'Sign in', user: 'User', password: 'Password', namespace: 'Namespace', signIn: 'Sign in',
   badCreds: 'Invalid credentials.', error: 'Error',
-  ovTitle: 'Size of the TODO_DATA globals',
+  ovTitle: 'Globals size of the namespace (all databases)',
   ovIntro: 'Latest snapshot of the daily task (AdminGlobalSize cube, DeepSee REST API). Click a family, then a class, to drill down to its globals.',
   allFamilies: 'All families', byFamily: 'By family (used MB)', clickFamily: '— click: classes of the family',
   clickClass: '— click: globals of the class', top15Classes: '15 largest classes', classesOf: 'Classes of', familySummary: 'Summary by family',
@@ -61,6 +62,7 @@ const EN: typeof FR = {
   mdxTitle: 'MDX console', mdxIntro: 'Runs an MDX query on the AdminGlobalSize cube through', run: 'Run', chart: 'Chart',
   tableOnly: '(table only)', columns: 'Columns', bars: 'Bars', pie: 'Pie', lines: 'Lines', rowsWord: 'row(s)', executed: 'executed query:',
   language: 'Language',
+  database: 'Database', allDatabases: 'All databases (cross view)', byDatabase: 'By database', clickDatabase: '— click: filter on the database',
   lastCapture: 'Latest capture', capture: 'Capture', latestOpt: 'Latest capture', allCaptures: 'All captures (cumulative)',
   evNote: 'All captures (the Capture filter does not apply to this screen).',
 };

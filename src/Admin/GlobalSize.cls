@@ -9,7 +9,7 @@ Parameter DSTIME = "AUTO";
 /// Horodatage du cliché (identique pour toutes les globales d'une même exécution).
 Property RunAt As %TimeStamp [ Required ];
 
-/// Répertoire de la base de données mesurée.
+/// Répertoire de la base de données mesurée (une globale peut exister dans plusieurs bases).
 Property DatabaseDir As %String(MAXLEN = 255);
 
 /// Nom de la globale, sans « ^ ».
@@ -30,7 +30,7 @@ Property Owner As %String(MAXLEN = 255);
 /// 1 pour le cliché le plus récent (dimension « Cliché » du cube), 0 pour l'historique.
 Property Latest As %Boolean [ InitialExpression = 0 ];
 
-Index RunIdx On (RunAt, GlobalName) [ Unique ];
+Index RunIdx On (RunAt, DatabaseDir, GlobalName) [ Unique ];
 
 Index GlobalIdx On GlobalName;
 

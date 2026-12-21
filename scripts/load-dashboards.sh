@@ -8,5 +8,7 @@ set sc=$system.OBJ.Import("/src/Meteo/Analytics","ck") write "Tableaux de bord M
 set sc=$system.OBJ.Import("/src/Meteo/AnalyticsCol","ck") write "Tableaux de bord MeteoCol (cubes sur tables colonne) : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 set sc=$system.OBJ.Import("/src/Sante/Analytics","ck") write "Tableaux de bord Sante : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 set sc=$system.OBJ.Import("/src/Admin/Analytics","ck") write "Tableaux de bord Admin (taille des globales) : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+zn "PHARMA"
+set sc=$system.OBJ.Import("/src/Pharma/Analytics","ck") write "Tableaux de bord Pharma (namespace PHARMA, dossier Pharma) : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 halt
 IRIS
