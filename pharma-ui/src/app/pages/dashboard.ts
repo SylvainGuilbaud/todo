@@ -25,7 +25,7 @@ interface Expl { cube: Cube; dim: string; hier?: string; niveaux: string[]; mesu
 interface Serie { label: string; col: number; color?: string; }
 interface PanelSpec { titre: string; type: 'bar' | 'line' | 'doughnut'; series: Serie[]; horizontal?: boolean; stacked?: boolean; large?: boolean; vide?: string;
   expl?: Expl; q?: string; pickFiltre?: { dim: string; hier: string; niveau: string }; lien?: string; }
-interface KpiSpec { label: string; q?: string; expl?: { cube: Cube; mesures: string[] }; col?: number; libelle?: string; somme?: string[]; compte?: boolean; unite?: string; dec?: number; color: string; live?: boolean; lien?: string; }
+interface KpiSpec { label: string; q?: string; expl?: { cube: Cube; mesures: string[] }; col?: number; libelle?: string; somme?: string[]; compte?: boolean; unite?: string; dec?: number; color: string; live?: boolean; lien?: string; sous?: { col: number; un: string; pl: string }; }
 interface Profil { id: string; icone: string; titre: string; sous: string; kpis: KpiSpec[]; panels: PanelSpec[]; }
 
 const BLEU = '#2f6fed', VERT = '#13a89e', AMBRE = '#f4a62a', ROSE = '#e0556b', VIOLET = '#7a5af8';
@@ -38,6 +38,7 @@ const PROFILS: Profil[] = [
       { label: L('Commandes en cours', 'Orders in progress'), q: 'statuts', somme: ['Reçue', 'Préparée', 'Expédiée'], color: BLEU, live: true },
       { label: L('Livrées (24 h)', 'Delivered (24 h)'), q: 'statuts', libelle: 'Livrée', color: VERT },
       { label: L('À valider', 'To approve'), q: 'taches', libelle: 'VALIDATION COMMANDES', col: 0, color: ROSE, lien: '/worklist' },
+      { label: L('CA en attente de validation', 'Revenue awaiting approval'), q: 'attente', col: 0, unite: ' €', sous: { col: 1, un: L('commande à valider', 'order to approve'), pl: L('commandes à valider', 'orders to approve') }, color: AMBRE, live: true, lien: '/worklist' },
       { label: L('Alertes de rupture', 'Stock-out alerts'), q: 'stocks-bas', compte: true, color: AMBRE },
     ],
     panels: [
@@ -77,6 +78,7 @@ const PROFILS: Profil[] = [
       { label: L('Boîtes vendues', 'Boxes sold'), expl: { cube: 'ventes', mesures: MES_KPI }, col: 1, color: VERT },
       { label: L('Remise moyenne', 'Average discount'), expl: { cube: 'ventes', mesures: MES_KPI }, col: 3, unite: ' %', dec: 1, color: VIOLET },
       { label: L('Validations direction en attente', 'Management approvals pending'), q: 'taches', libelle: 'DIRECTION COMMERCIALE', col: 0, color: ROSE, live: true, lien: '/worklist' },
+      { label: L('CA en attente de validation', 'Revenue awaiting approval'), q: 'attente', col: 0, unite: ' €', sous: { col: 1, un: L('commande à valider', 'order to approve'), pl: L('commandes à valider', 'orders to approve') }, color: AMBRE, live: true, lien: '/worklist' },
     ],
     panels: [
       { titre: L('CA HT par mois : mois › jour', 'Revenue by month'), type: 'line', large: true, expl: { cube: 'ventes', dim: 'Date', niveaux: ['Mois', 'Jour'], mesures: ['CA'], naturel: true, queue: 13 }, series: [{ label: 'CA HT (€)', col: 0 }] },
@@ -142,7 +144,7 @@ interface Filtre extends FiltreMdx { libelle: string; }
 
     <div class="kpis">
       @for (k of vue().kpis; track k.label) {
-        <div class="kpi" [class.live]="k.live" [class.lien]="k.lien" [style.--c]="k.color" (click)="k.lien && aller(k.lien)"><span>{{ k.label }}</span><b>{{ k.texte }}</b>@if (k.lien) { <small>{{ L('Ouvrir la liste ›', 'Open the list ›') }}</small> }</div>
+        <div class="kpi" [class.live]="k.live" [class.lien]="k.lien" [style.--c]="k.color" (click)="k.lien && aller(k.lien)"><span>{{ k.label }}</span><b>{{ k.texte }}</b>@if (k.sousTexte) { <em>{{ k.sousTexte }}</em> }@if (k.lien) { <small>{{ L('Ouvrir la liste ›', 'Open the list ›') }}</small> }</div>
       }
     </div>
 
@@ -184,6 +186,7 @@ interface Filtre extends FiltreMdx { libelle: string; }
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
     .kpi { background: #fff; border-radius: 14px; padding: 1rem 1.2rem; box-shadow: 0 2px 10px #0b254514; border-left: 5px solid var(--c); display: grid; gap: .2rem; }
     .kpi.lien { cursor: pointer; } .kpi.lien:hover { box-shadow: 0 4px 18px #0b254533; } .kpi small { color: var(--blue); font-weight: 600; }
+    .kpi em { font-style: normal; color: #5b6b82; font-size: .85rem; }
     .kpi span { color: #5b6b82; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; } .kpi b { font-size: 1.7rem; font-variant-numeric: tabular-nums; color: #0b2545; }
     .kpi.live b:after { content: ' ●'; color: #36b37e; font-size: .8rem; animation: p 1.6s infinite; } @keyframes p { 50% { opacity: .2; } }
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; } .w2 { grid-column: span 2; }
@@ -241,7 +244,7 @@ export class Dashboard implements OnInit, OnDestroy {
   vue = computed(() => {
     const p = this.profil(), s = this.sql(), x = this.expl();
     return {
-      kpis: p.kpis.map(k => ({ ...k, texte: this.fmt(this.valeur(k, s, x), k.dec ?? 0) + (k.unite ?? '') })),
+      kpis: p.kpis.map(k => ({ ...k, texte: this.fmt(this.valeur(k, s, x), k.dec ?? 0) + (k.unite ?? ''), sousTexte: k.sous ? this.sousTexte(k, s) : '' })),
       panels: p.panels.map(sp => {
         let lignes: { libelle: string; cle?: string; valeurs: number[] }[] = [], niveauLibelle = '', selection = '', fil: Filtre[] = [];
         if (sp.expl) {
@@ -325,6 +328,12 @@ export class Dashboard implements OnInit, OnDestroy {
         .subscribe(r => this.expl.update(d => ({ ...d, [this.cleReq(sp)]: r })));
     }
     this.api.listing(this.cubeListing(), this.filtresDe(this.cubeListing()), 100).subscribe(l => this.listing.set(l));
+  }
+
+  /** Ligne d'explication sous un indicateur (ex. « 9 commandes à valider »). */
+  private sousTexte(k: KpiSpec, s: Record<string, Analytique>): string {
+    const n = s[k.q!]?.lignes[0]?.valeurs[k.sous!.col] ?? 0;
+    return `${this.fmt(n, 0)} ${n > 1 ? k.sous!.pl : k.sous!.un}`;
   }
 
   private valeur(k: KpiSpec, s: Record<string, Analytique>, x: Record<string, Exploration>): number {

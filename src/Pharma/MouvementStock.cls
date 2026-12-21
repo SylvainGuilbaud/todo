@@ -34,6 +34,9 @@ Property Lot As %String(MAXLEN = 20);
 
 Property Peremption As %Date;
 
+/// Session de la trace visuelle (interopérabilité) à l'origine du mouvement : réception (message de réception) ou expédition (commande) ; 0 pour l'historique généré par Seed.
+Property Session As %Integer;
+
 Trigger CubeInsert [ Event = INSERT, Foreach = row/object, Time = AFTER ]
 {
 	Do ##class(Pharma.CubeSync).Process("PharmaStocks",{ID})
@@ -82,6 +85,9 @@ Storage Default
 </Value>
 <Value name="12">
 <Value>Peremption</Value>
+</Value>
+<Value name="13">
+<Value>Session</Value>
 </Value>
 </Data>
 <DataLocation>^Pharma.MouvementStockD</DataLocation>

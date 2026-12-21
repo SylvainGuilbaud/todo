@@ -180,10 +180,10 @@ def stocks_bas(maximum):
         f"SELECT TOP {int(maximum)} Produit, Entrepot, Cible-Quantite FROM Pharma.StockCourant WHERE Quantite < Seuil ORDER BY Quantite")]
 
 
-def receptionner(produit, entrepot, quantite):
+def receptionner(produit, entrepot, quantite, session=None):
     """Réception d'une livraison fournisseur ; renvoie l'ID du mouvement de stock."""
     iris = _iris()
-    mouvement = iris.cls("Pharma.Service").Receptionner(int(produit), int(entrepot), int(quantite), "")
+    mouvement = iris.cls("Pharma.Service").Receptionner(int(produit), int(entrepot), int(quantite), "", int(session or 0))   # session : lien vers la trace visuelle
     iris.cls("Pharma.Sim.Control").Inc("Receptions")
     return int(mouvement)
 

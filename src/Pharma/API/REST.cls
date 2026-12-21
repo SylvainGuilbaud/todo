@@ -414,6 +414,24 @@ ClassMethod Supervision() As %Status
 /// GET /analytics/:requete : requêtes MDX nommées (cubes PharmaVentes et PharmaStocks) consommées par les dashboards des UI Angular.
 ClassMethod Analytique(pRequete As %String) As %Status
 {
+	// chiffre d'affaires HT en attente de validation : tâches de workflow non terminées, valorisées comme à la création (prix fabricant + 8 %, remise négociée)
+	If pRequete="attente" {
+		Set tMontant=0,tNb=0
+		Set tRS=##class(%SQL.Statement).%ExecDirect(,"SELECT t.""%Message"" AS Detail FROM EnsLib_Workflow.TaskResponse t WHERE (t.TaskStatus_IsComplete = 0 OR t.TaskStatus_IsComplete IS NULL) AND t.""%RoleName"" IN ("_..#ROLES_")")
+		While tRS.%Next() {
+			Try {
+				Set tD={}.%FromJSON(tRS.%Get("Detail"))
+				Set tRemise=+##class(Pharma.Pharmacie).RemiseNegocieeGetStored(tD.pharmacie)
+				Set tIt=tD.lignes.%GetIterator()
+				While tIt.%GetNext(,.tL) {
+					Set tPrix=+##class(Pharma.Produit).PrixFabricantGetStored(tL.produit)
+					Set tMontant=tMontant+(tL.quantite*tPrix*1.08*(1-(tRemise/100)))
+				}
+				Set tNb=tNb+1
+			} Catch {}
+		}
+		Quit ..Reponse({"colonnes":["Montant","Commandes"],"lignes":[{"libelle":"EN ATTENTE","valeurs":[($NUMBER(tMontant,0)),(tNb)]}]})
+	}
 	Set tMDX=$CASE(pRequete,
 		"kpi":"SELECT {[Measures].[CA],[Measures].[Quantite],[Measures].[Lignes],[Measures].[Remise]} ON 0 FROM [PharmaVentes]",
 		"mois":"SELECT {[Measures].[CA],[Measures].[Quantite]} ON 0, TAIL([Date].[H1].[Mois].Members,13) ON 1 FROM [PharmaVentes]",

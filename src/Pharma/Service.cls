@@ -143,7 +143,7 @@ ClassMethod Avancer(pCommande As %Integer) As %String
 		While tRS.%Next() {
 			Set tQte=tRS.%GetData(2),tDispo=##class(Pharma.StockCourant).Disponible(tRS.%GetData(1),tEnt)
 			If tQte>tDispo Set tQte=tDispo
-			If tQte>0 Do ##class(Pharma.StockCourant).Mouvement(tRS.%GetData(1),tEnt,"Expédition",-tQte)
+			If tQte>0 Do ##class(Pharma.StockCourant).Mouvement(tRS.%GetData(1),tEnt,"Expédition",-tQte,"","","",+tCmd.Session)
 		}
 	}
 	Set tCmd.Statut=tSuivant,tCmd.MajStatut=$ZDATETIME($NOW(),3,1,3)
@@ -163,12 +163,12 @@ ClassMethod StocksBas(pMax As %Integer = 5) As %List
 }
 
 /// Réception d'une livraison fournisseur (lot et péremption générés). pDateHeure au format $HOROLOG ou "" pour maintenant.
-ClassMethod Receptionner(pProduit As %Integer, pEntrepot As %Integer, pQte As %Integer, pDateHeure As %String = "") As %Integer
+ClassMethod Receptionner(pProduit As %Integer, pEntrepot As %Integer, pQte As %Integer, pDateHeure As %String = "", pSession As %Integer = 0) As %Integer
 {
 	Set tNow=$SELECT(pDateHeure="":$ZDATETIME($NOW(),3,1,3),1:$ZDATETIME(pDateHeure,3))
 	Set tDate=$ZDATEH($EXTRACT(tNow,1,10),3)
 	Set tLot="L"_$TRANSLATE($EXTRACT(tNow,3,10),"-","")_$RANDOM(1000)
-	Quit ##class(Pharma.StockCourant).Mouvement(pProduit,pEntrepot,"Réception",pQte,tNow,tLot,tDate+365+$RANDOM(730))
+	Quit ##class(Pharma.StockCourant).Mouvement(pProduit,pEntrepot,"Réception",pQte,tNow,tLot,tDate+365+$RANDOM(730),+pSession)
 }
 
 /// Réceptionne (au plus pMax lignes) les références dont le stock est sous le seuil, pour revenir au niveau cible (génération de l'historique).

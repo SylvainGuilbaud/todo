@@ -302,7 +302,7 @@ class ReceptionStoreBO(BusinessOperation):
 
     def store(self, request):
         try:
-            return Status.OK(), ReceptionResult(mouvement=flow.receptionner(request.produit, request.entrepot, request.quantite))
+            return Status.OK(), ReceptionResult(mouvement=flow.receptionner(request.produit, request.entrepot, request.quantite, session=self.iris_host_object._SessionId))
         except Exception as e:
             IRISLog.Error(f"ReceptionStoreBO.store : {e}")
             return Status.ERROR(f"ReceptionStoreBO.store : {e}"), None

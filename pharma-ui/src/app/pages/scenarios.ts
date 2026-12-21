@@ -35,7 +35,8 @@ interface Lien { label: string; url: string; }
       <!-- 3 -->
       <section class="panel"><span class="n">3</span><h3>🛒 {{ L('Commande simple', 'Simple order') }}</h3>
         <p>{{ L('Paracétamol ×2 : aucune règle, la commande est créée immédiatement (201).', 'Paracetamol ×2: no rule applies, the order is created immediately (201).') }}</p>
-        <div class="acts"><button [disabled]="e('3').busy" (click)="commander('3', 'paracétamol', 2)">{{ L('Passer la commande', 'Place the order') }}</button></div>
+        <div class="acts"><button [disabled]="e('3').busy" (click)="commander('3', 'paracétamol', 2)">{{ L('Passer la commande', 'Place the order') }}</button>
+          <a [routerLink]="['/view']" [queryParams]="vq(liens.minute.url, liens.minute.label)">{{ liens.minute.label }}</a></div>
         <ng-container [ngTemplateOutlet]="log" [ngTemplateOutletContext]="{ e: e('3') }" /></section>
       <!-- 4 -->
       <section class="panel"><span class="n">4</span><h3>👤 {{ L('Validation à 1 niveau', 'One-level validation') }}</h3>
@@ -79,6 +80,8 @@ export class Scenarios {
            { label: L('Messages', 'Messages'), url: `${GATEWAY}/csp/pharma/EnsPortal.MessageViewer.zen?$NAMESPACE=PHARMA` }] as Lien[],
     analytics: [{ label: 'Analyzer · PharmaVentes', url: `${GATEWAY}/csp/pharma/_DeepSee.UI.Analyzer.zen?CUBE=PharmaVentes.cube&$NAMESPACE=PHARMA` },
                 { label: 'Analyzer · PharmaStocks', url: `${GATEWAY}/csp/pharma/_DeepSee.UI.Analyzer.zen?CUBE=PharmaStocks.cube&$NAMESPACE=PHARMA` }] as Lien[],
+    /** Pivot « Pharma/Pivots/V_Commandes_Minute » (src/Pharma/Analytics) : ventes d'aujourd'hui par heure:minute, pour retrouver la commande qu'on vient de passer. */
+    minute: { label: L('Analyzer · ventes par minute', 'Analyzer · sales per minute'), url: `${GATEWAY}/csp/pharma/_DeepSee.UI.Analyzer.zen?PIVOT=Pharma/Pivots/V_Commandes_Minute.pivot&$NAMESPACE=PHARMA` } as Lien,
     bpl: [{ label: L('Voir le BPL graphique', 'Open the graphical BPL'), url: `${GATEWAY}/csp/pharma/EnsPortal.BPLEditor.zen?BP=Pharma.BPL.ValidationDeuxNiveaux.bpl&$NAMESPACE=PHARMA` }] as Lien[],
   };
   private readonly etats = signal<Record<string, Etat>>({});
@@ -107,8 +110,8 @@ export class Scenarios {
       if (b.commande) {
         const c = await firstValueFrom(this.api.commande(b.commande));
         const hm = c.dateHeure.substring(11, 16);
-        this.log(k, L(`Cube PharmaVentes : N° commande ${c.id} à ${hm}. Dans l'Analyzer, filtrer Heure de commande › Heure:minute = ${hm} (le listing d'une cellule est limité à 1000 lignes, les plus anciennes de la sélection).`,
-                      `PharmaVentes cube: order #${c.id} at ${hm}. In the Analyzer, filter Order hour › Hour:minute = ${hm} (a cell listing is capped at 1000 rows, the oldest of the selection).`));
+        this.log(k, L(`Cube PharmaVentes : N° commande ${c.id} à ${hm}. Dans l'Analyzer (lien « ventes par minute »), repérer la ligne ${hm} (ou filtrer Heure de commande › Heure:minute = ${hm}) (le listing d'une cellule est limité à 1000 lignes, les plus anciennes de la sélection).`,
+                      `PharmaVentes cube: order #${c.id} at ${hm}. In the Analyzer (“sales per minute” link), find the ${hm} row (or filter Order hour › Hour:minute = ${hm}) (a cell listing is capped at 1000 rows, the oldest of the selection).`));
       }
       this.set(k, e => ({ ...e, busy: false, session: b.session ? String(b.session) : undefined, trace: b.traceUrl ? GATEWAY + b.traceUrl : undefined }));
     } catch (x: unknown) { this.log(k, 'Erreur ' + ((x as { status?: number }).status ?? '')); this.set(k, e => ({ ...e, busy: false })); }

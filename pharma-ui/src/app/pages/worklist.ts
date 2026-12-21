@@ -89,7 +89,7 @@ export class Worklist implements OnInit, OnDestroy {
   choose(k: Tache) { this.sel.set(k); this.msg.set(''); this.trace.set(''); }
   load() {
     this.api.validations(this.etat()).subscribe({
-      next: l => { this.taches.set(l); const s = this.sel(); if (s) this.sel.set(l.find(x => x.id === s.id) ?? (this.msg() ? s : null)); this.err.set(''); },
+      next: l => { l = [...l].sort((x, y) => (y.creee ?? '').localeCompare(x.creee ?? '') || y.id - x.id); this.taches.set(l); const s = this.sel(); if (s) this.sel.set(l.find(x => x.id === s.id) ?? (this.msg() ? s : null)); this.err.set(''); },
       error: e => this.err.set(`${this.t.error} ${e.status}`),
     });
   }

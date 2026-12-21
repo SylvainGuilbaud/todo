@@ -64,6 +64,9 @@ def main():
     pivots["V_Groupement"] = pivot("V_Groupement", VENTES, [members(GROUPEMENT)], [m("CA")], (), "Chiffre d'affaires par groupement de pharmacies")
     pivots["V_Agence"] = pivot("V_Agence", VENTES, [members(AGENCE)], [m("CA"), m("Quantite")], (), "Chiffre d'affaires par agence")
     pivots["V_Conservation"] = pivot("V_Conservation", VENTES, [members(FROID_V)], [m("CA"), m("Quantite")], (), "Ventes par conservation (chaîne du froid)")
+    # Ventes d'aujourd'hui par heure:minute (lignes vides masquées) : lien « Analyzer » des scénarios de démo, pour retrouver la commande qu'on vient de passer
+    pivots["V_Commandes_Minute"] = pivot("V_Commandes_Minute", VENTES, [members(L("Heure", "HeureMinute"))], [m("CA"), m("Quantite")],
+                                         [(JOUR, "&[NOW]", "Aujourd'hui")], "Ventes d'aujourd'hui par heure:minute")
     pivots["V_Evolution_Jour"] = pivot("V_Evolution_Jour", VENTES, [jours30], [m("CA")], (), "Chiffre d'affaires par jour (30 derniers jours)")
 
     # ---- cube PharmaStocks ---------------------------------------------------------------------------------------------

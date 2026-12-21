@@ -19,7 +19,7 @@ Index UK On (Produit, Entrepot) [ Unique ];
 Index BasIdx On Quantite;
 
 /// Enregistre un mouvement (quantité signée) et met le stock courant à jour. Retourne l'ID du mouvement.
-ClassMethod Mouvement(pProduit As %Integer, pEntrepot As %Integer, pType As %String, pQte As %Integer, pDateHeure As %TimeStamp = "", pLot As %String = "", pPeremption As %Date = "") As %Integer
+ClassMethod Mouvement(pProduit As %Integer, pEntrepot As %Integer, pType As %String, pQte As %Integer, pDateHeure As %TimeStamp = "", pLot As %String = "", pPeremption As %Date = "", pSession As %Integer = 0) As %Integer
 {
 	If pQte=0 Quit ""
 	If pDateHeure="" Set pDateHeure=$ZDATETIME($NOW(),3,1,3)
@@ -41,7 +41,7 @@ ClassMethod Mouvement(pProduit As %Integer, pEntrepot As %Integer, pType As %Str
 	Set tM.Type=pType,tM.Quantite=pQte
 	Set tM.QteEntree=$SELECT(pQte>0:pQte,1:0),tM.QteSortie=$SELECT(pQte<0:-pQte,1:0)
 	Set tM.Valeur=pQte*tM.Produit.PrixFabricant
-	Set tM.Lot=pLot,tM.Peremption=pPeremption
+	Set tM.Lot=pLot,tM.Peremption=pPeremption,tM.Session=+pSession
 	Do tM.%Save()
 	Quit tM.%Id()
 }
