@@ -180,6 +180,41 @@ def stocks_bas(maximum):
         f"SELECT TOP {int(maximum)} Produit, Entrepot, Cible-Quantite FROM Pharma.StockCourant WHERE Quantite < Seuil ORDER BY Quantite")]
 
 
+def detail_reception(produit, entrepot, quantite):
+    """Contexte lisible d'une réception pour le message ReceptionMsg (Visual Trace) : produit, laboratoire, agence, niveau de stock et motif du réapprovisionnement."""
+    iris = _iris()
+    p = next(iter(iris.sql.exec(
+        "SELECT p.Nom, p.DCI, p.CIP13, p.Forme, p.Laboratoire->Nom, p.PrixFabricant, p.Froid FROM Pharma.Produit p WHERE p.ID = ?", int(produit))), None)
+    e = next(iter(iris.sql.exec("SELECT Code, Nom, Region FROM Pharma.Entrepot WHERE ID = ?", int(entrepot))), None)
+    s = next(iter(iris.sql.exec("SELECT Quantite, Seuil, Cible FROM Pharma.StockCourant WHERE Produit = ? AND Entrepot = ?", int(produit), int(entrepot))), None)
+    d = {"motif": "Réapprovisionnement", "declencheur": "Stock sous le seuil de réapprovisionnement (surveillance automatique du stock courant)"}
+    if p:
+        d.update(produit_nom=p[0], dci=p[1], cip13=p[2], forme=p[3], laboratoire=p[4], prix_fabricant=float(p[5]), chaine_du_froid=bool(p[6]),
+                 valeur_estimee=round(int(quantite) * float(p[5]), 2))
+    if e:
+        d.update(agence=f"{e[1]} ({e[0]})", region=e[2])
+    if s:
+        d.update(stock_avant=int(s[0]), seuil=int(s[1]), cible=int(s[2]))
+        d["motif"] = f"Stock {int(s[0])} sous le seuil {int(s[1])} : commande de {int(quantite)} boîtes pour revenir à la cible {int(s[2])}"
+    d["description"] = f"{int(quantite)} × {d.get('produit_nom', produit)} ({d.get('laboratoire', '?')}) → {d.get('agence', entrepot)}"
+    return d
+
+
+def resultat_reception(mouvement):
+    """Ce que la réception a produit, pour le message ReceptionResult : lot, péremption, valeur et stock après le mouvement."""
+    iris = _iris()
+    m = next(iter(iris.sql.exec(
+        "SELECT Produit, Entrepot, Quantite, Lot, TO_CHAR(Peremption, 'YYYY-MM-DD'), Valeur, DateHeure FROM Pharma.MouvementStock WHERE ID = ?", int(mouvement))), None)
+    if not m:
+        return {}
+    s = next(iter(iris.sql.exec("SELECT Quantite, Seuil, Cible FROM Pharma.StockCourant WHERE Produit = ? AND Entrepot = ?", int(m[0]), int(m[1]))), None)
+    d = {"quantite_recue": int(m[2]), "lot": m[3], "peremption": str(m[4]), "valeur": float(m[5] or 0), "date_heure": str(m[6])}
+    if s:
+        d.update(stock_apres=int(s[0]), seuil=int(s[1]), cible=int(s[2]), sous_le_seuil=int(s[0]) < int(s[1]))
+        d["resume"] = f"Mouvement n°{int(mouvement)} : +{int(m[2])} boîtes (lot {m[3]}), stock porté à {int(s[0])} (seuil {int(s[1])}, cible {int(s[2])})"
+    return d
+
+
 def receptionner(produit, entrepot, quantite, session=None):
     """Réception d'une livraison fournisseur ; renvoie l'ID du mouvement de stock."""
     iris = _iris()

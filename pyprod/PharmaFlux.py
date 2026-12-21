@@ -241,10 +241,37 @@ class ReceptionMsg(JsonSerialize):
     produit = Column(datatype="int", index=True)
     entrepot = Column(datatype="int")
     quantite = Column(datatype="int")
+    # lisibilité de la trace : pourquoi, quoi, où (attributs sérialisés dans le corps JSON du message, comme CommandeMsg)
+    motif = None            # raison du réapprovisionnement (stock, seuil, cible)
+    declencheur = None
+    description = None      # synthèse : « 1177 × Produit (Laboratoire) → Agence »
+    produit_nom = None
+    dci = None
+    cip13 = None
+    forme = None
+    laboratoire = None
+    prix_fabricant = None
+    chaine_du_froid = None
+    valeur_estimee = None
+    agence = None
+    region = None
+    stock_avant = None
+    seuil = None
+    cible = None
 
 
 class ReceptionResult(JsonSerialize):
     mouvement = Column(datatype="int")
+    resume = None           # « Mouvement n°… : +N boîtes (lot …), stock porté à … »
+    quantite_recue = None
+    lot = None
+    peremption = None
+    valeur = None
+    date_heure = None
+    stock_apres = None
+    seuil = None
+    cible = None
+    sous_le_seuil = None
 
 
 class ReceptionAdapter(InboundAdapter):
@@ -273,7 +300,8 @@ class ReceptionBS(BusinessService):
 
     def OnProcessInput(self, input):
         try:
-            message = ReceptionMsg(produit=input["produit"], entrepot=input["entrepot"], quantite=input["quantite"])
+            message = ReceptionMsg(produit=input["produit"], entrepot=input["entrepot"], quantite=input["quantite"],
+                                   **flow.detail_reception(input["produit"], input["entrepot"], input["quantite"]))
             status, _ = flow.sync_call(self, self.target_config_names.split(",")[0].strip(), message)
             return status
         except Exception as e:
@@ -302,7 +330,8 @@ class ReceptionStoreBO(BusinessOperation):
 
     def store(self, request):
         try:
-            return Status.OK(), ReceptionResult(mouvement=flow.receptionner(request.produit, request.entrepot, request.quantite, session=self.iris_host_object._SessionId))
+            mouvement = flow.receptionner(request.produit, request.entrepot, request.quantite, session=self.iris_host_object._SessionId)
+            return Status.OK(), ReceptionResult(mouvement=mouvement, **flow.resultat_reception(mouvement))
         except Exception as e:
             IRISLog.Error(f"ReceptionStoreBO.store : {e}")
             return Status.ERROR(f"ReceptionStoreBO.store : {e}"), None
