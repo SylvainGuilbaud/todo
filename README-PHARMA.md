@@ -6,7 +6,7 @@ Toutes les données sont **fictives** (laboratoires, pharmacies, prix, volumes) 
 | Technologie | Dans la démo |
 |---|---|
 | **Stockage multi-modèle** | tables relationnelles (référentiels, commandes, stock courant) ; **stockage colonne** pour les tables de faits `Pharma.LigneCommande` et `Pharma.MouvementStock` (agrégats rapides) |
-| **Analytics** | cubes `PharmaVentes` et `PharmaStocks`, mis à jour **en temps réel** par triggers (`Pharma.CubeSync`) ; Analyzer, listings, 22 pivots et 3 tableaux de bord DSW (`src/Pharma/Analytics/`, générés par `scripts/gen_pharma_dashboards.py`, dossier BI `Pharma`) : `http://localhost:8480/dsw/index.html#/PHARMA/d/Pharma/Ventes.dashboard` |
+| **Analytics** | cubes `PharmaVentes` et `PharmaStocks`, mis à jour **en temps réel** par triggers (`Pharma.CubeSync`) ; Analyzer, listings, 22 pivots et 3 tableaux de bord DSW (`src/Pharma/Analytics/`, générés par `scripts/gen_pharma_dashboards.py`, dossier BI `Pharma`) : `http://localhost:8480/dsw/index.html#/PHARMA/Pharma/Ventes.dashboard` |
 | **Interopérabilité** | production pyprod `PharmaFlux.PharmaProduction` : commandes par 4 canaux, logistique, réceptions fournisseurs, validation humaine ; un processus **BPL** graphique à deux niveaux |
 | **Applications** | API REST `/pharma/api` (OpenAPI, Swagger UI) ; `POST /commandes` déclenche un flux d'interopérabilité |
 

@@ -22,7 +22,7 @@ import { T, actionLabel } from '../i18n';
         @for (k of taches(); track k.id) {
           <div class="row" [class.sel]="sel()?.id === k.id" (click)="choose(k)">
             <b>#{{ k.id }}</b> {{ k.commande?.pharmacieNom }}
-            <div><span class="chip" [class.rose]="k.role !== 'Validation commandes'">{{ k.role }}</span><span class="muted">{{ k.creee }}</span></div>
+            <div><span class="chip" [class.rose]="k.role !== 'Validation commandes'">{{ k.role }}</span><span class="muted">{{ loc(k.creee) }}</span></div>
           </div>
         } @empty { <p class="muted">{{ t.nothing }}</p> }
       </div>
@@ -46,7 +46,7 @@ import { T, actionLabel } from '../i18n';
               }
             </div>
           } @else {
-            <p>{{ t.validator }} : <b>{{ k.valideur }}</b> · {{ t.decision }} : <b>{{ label(k.decision) }}</b> · {{ k.termineeLe }}</p>
+            <p>{{ t.validator }} : <b>{{ k.valideur }}</b> · {{ t.decision }} : <b>{{ label(k.decision) }}</b> · {{ loc(k.termineeLe) }}</p>
           }
           @if (msg()) { <p class="ok-msg">{{ msg() }} @if (trace()) { · <a [routerLink]="['/view']" [queryParams]="vq(trace(), 'Visual Trace')">{{ t.seeTrace }}</a> }</p> }
           @if (k.traceUrl) { <p><a [routerLink]="['/view']" [queryParams]="vq(gw + k.traceUrl, 'Visual Trace')">🔍 {{ t.openTrace }}</a></p> }
@@ -62,6 +62,14 @@ import { T, actionLabel } from '../i18n';
     .ok-msg { color: #0f7d74; font-weight: 600; }`,
 })
 export class Worklist implements OnInit, OnDestroy {
+  /** Les horodatages des tâches workflow sont en UTC ; on les affiche en heure locale (comme les traces). */
+  loc(ts: string) {
+    if (!ts) return '';
+    const d = new Date(ts.replace(' ', 'T').replace(/\.(\d+)$/, (_, f) => '.' + f.padEnd(3, '0').slice(0, 3)) + 'Z');
+    if (isNaN(d.getTime())) return ts;
+    const p = (n: number, w = 2) => String(n).padStart(w, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
+  }
   private readonly api = inject(Api);
   protected readonly auth = inject(AuthService);
   protected readonly t = T;

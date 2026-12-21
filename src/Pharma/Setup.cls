@@ -13,7 +13,7 @@ Parameter ROLEDIRECTION = "Direction commerciale";
 Parameter ROLESECURITE = "PharmaValideur";
 
 /// Ressources du rôle de sécurité : bases PHARMA, contenu des messages (%Ens_MessageContent : corps et traces dans Visual Trace / Message Viewer), analyses BI (%DeepSee_Portal, %DeepSee_Analyzer ; %DB_TODO_CODE:R et %DB_TODO_DATA:R en lecture : l'application web /MDX2JSON de DSW s'exécute dans le namespace TODO et ses classes sont mappées depuis TODO_CODE) et Embedded Python (les hôtes pyprod appelés par l'API s'exécutent dans le process de l'utilisateur).
-Parameter RESSOURCES = "%DB_PHARMA_DATA:RW,%DB_PHARMA_CODE:RW,%Service_EmbeddedPython:U,%Ens_MessageContent:U,%DeepSee_Portal:U,%DeepSee_Analyzer:U,%DB_TODO_CODE:R,%DB_TODO_DATA:R";
+Parameter RESSOURCES = "%DB_PHARMA_DATA:RW,%DB_PHARMA_CODE:RW,%Service_EmbeddedPython:U,%Ens_MessageContent:U,%DeepSee_Portal:U,%DeepSee_Analyzer:U,%Ens_BPL:R,%Ens_Code:R,%DB_TODO_CODE:R,%DB_TODO_DATA:R";
 
 /// Mot de passe de démonstration commun à tous les comptes valideurs (à changer hors démo). Réappliqué à chaque exécution : un compte existant le retrouve.
 Parameter MOTDEPASSE = "IRIS4Good/";
