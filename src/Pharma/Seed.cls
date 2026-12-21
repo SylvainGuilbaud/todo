@@ -47,7 +47,10 @@ ClassMethod Referentiels()
 		Do tL.%Save()
 	}
 	// Entrepôts (code, nom, région)
-	Set tEnt=$LISTBUILD($LISTBUILD("LYO","Agence de Lyon","Auvergne-Rhône-Alpes"),$LISTBUILD("LIL","Agence de Lille","Hauts-de-France"),$LISTBUILD("BDX","Agence de Bordeaux","Nouvelle-Aquitaine"),$LISTBUILD("MRS","Agence de Marseille","Provence-Alpes-Côte d'Azur"),$LISTBUILD("EVR","Agence d'Évry","Île-de-France"))
+	Set tEnt=$LISTBUILD($LISTBUILD("LYO","Agence de Lyon","Auvergne-Rhône-Alpes"),$LISTBUILD("LIL","Agence de Lille","Hauts-de-France"),$LISTBUILD("BDX","Agence de Bordeaux","Nouvelle-Aquitaine"),$LISTBUILD("MRS","Agence de Marseille","Provence-Alpes-Côte d'Azur"),$LISTBUILD("EVR","Agence d'Évry","Île-de-France"),
+		$LISTBUILD("ROU","Agence de Rouen","Normandie"),$LISTBUILD("NTE","Agence de Nantes","Pays de la Loire"),$LISTBUILD("STR","Agence de Strasbourg","Grand Est"),$LISTBUILD("TLS","Agence de Toulouse","Occitanie"),
+		$LISTBUILD("NCE","Agence de Nice","Provence-Alpes-Côte d'Azur"),$LISTBUILD("RNS","Agence de Rennes","Bretagne"),$LISTBUILD("MPL","Agence de Montpellier","Occitanie"),
+		$LISTBUILD("TRS","Agence de Tours","Centre-Val de Loire"),$LISTBUILD("DJN","Agence de Dijon","Bourgogne-Franche-Comté"),$LISTBUILD("AMN","Agence d'Amiens","Hauts-de-France"),$LISTBUILD("CFD","Agence de Clermont-Ferrand","Auvergne-Rhône-Alpes"),$LISTBUILD("RMS","Agence de Reims","Grand Est"),$LISTBUILD("AJA","Agence d'Ajaccio","Corse"))
 	For i=1:1:$LISTLENGTH(tEnt) {
 		Set e=$LIST(tEnt,i),tE=##class(Pharma.Entrepot).%New()
 		Set tE.Code=$LIST(e,1),tE.Nom=$LIST(e,2),tE.Region=$LIST(e,3)
@@ -78,11 +81,13 @@ ClassMethod Pharmacies()
 	// ville, département, région, entrepôt
 	Set tVilles=$LISTBUILD(
 		$LISTBUILD("Lyon","69","Auvergne-Rhône-Alpes","LYO"),$LISTBUILD("Grenoble","38","Auvergne-Rhône-Alpes","LYO"),$LISTBUILD("Saint-Étienne","42","Auvergne-Rhône-Alpes","LYO"),$LISTBUILD("Annecy","74","Auvergne-Rhône-Alpes","LYO"),
-		$LISTBUILD("Lille","59","Hauts-de-France","LIL"),$LISTBUILD("Amiens","80","Hauts-de-France","LIL"),$LISTBUILD("Roubaix","59","Hauts-de-France","LIL"),$LISTBUILD("Arras","62","Hauts-de-France","LIL"),
+		$LISTBUILD("Lille","59","Hauts-de-France","LIL"),$LISTBUILD("Amiens","80","Hauts-de-France","AMN"),$LISTBUILD("Roubaix","59","Hauts-de-France","LIL"),$LISTBUILD("Arras","62","Hauts-de-France","LIL"),
 		$LISTBUILD("Bordeaux","33","Nouvelle-Aquitaine","BDX"),$LISTBUILD("Limoges","87","Nouvelle-Aquitaine","BDX"),$LISTBUILD("Poitiers","86","Nouvelle-Aquitaine","BDX"),$LISTBUILD("Pau","64","Nouvelle-Aquitaine","BDX"),
-		$LISTBUILD("Marseille","13","Provence-Alpes-Côte d'Azur","MRS"),$LISTBUILD("Nice","06","Provence-Alpes-Côte d'Azur","MRS"),$LISTBUILD("Toulon","83","Provence-Alpes-Côte d'Azur","MRS"),$LISTBUILD("Avignon","84","Provence-Alpes-Côte d'Azur","MRS"),
+		$LISTBUILD("Marseille","13","Provence-Alpes-Côte d'Azur","MRS"),$LISTBUILD("Nice","06","Provence-Alpes-Côte d'Azur","NCE"),$LISTBUILD("Toulon","83","Provence-Alpes-Côte d'Azur","MRS"),$LISTBUILD("Avignon","84","Provence-Alpes-Côte d'Azur","MRS"),
 		$LISTBUILD("Paris","75","Île-de-France","EVR"),$LISTBUILD("Versailles","78","Île-de-France","EVR"),$LISTBUILD("Évry","91","Île-de-France","EVR"),$LISTBUILD("Créteil","94","Île-de-France","EVR"),
-		$LISTBUILD("Toulouse","31","Occitanie","BDX"),$LISTBUILD("Montpellier","34","Occitanie","MRS"),$LISTBUILD("Nantes","44","Pays de la Loire","BDX"),$LISTBUILD("Strasbourg","67","Grand Est","LIL"))
+		$LISTBUILD("Toulouse","31","Occitanie","TLS"),$LISTBUILD("Montpellier","34","Occitanie","MPL"),$LISTBUILD("Nantes","44","Pays de la Loire","NTE"),$LISTBUILD("Strasbourg","67","Grand Est","STR"),
+		$LISTBUILD("Rouen","76","Normandie","ROU"),$LISTBUILD("Caen","14","Normandie","ROU"),$LISTBUILD("Rennes","35","Bretagne","RNS"),$LISTBUILD("Brest","29","Bretagne","RNS"),
+		$LISTBUILD("Tours","37","Centre-Val de Loire","TRS"),$LISTBUILD("Dijon","21","Bourgogne-Franche-Comté","DJN"),$LISTBUILD("Clermont-Ferrand","63","Auvergne-Rhône-Alpes","CFD"),$LISTBUILD("Reims","51","Grand Est","RMS"),$LISTBUILD("Ajaccio","2A","Corse","AJA"))
 	Set tNoms=$LISTBUILD("Pharmacie du Centre","Pharmacie de la Gare","Pharmacie de la Mairie","Pharmacie des Halles","Grande Pharmacie","Pharmacie du Marché","Pharmacie de la Poste","Pharmacie Saint-Michel","Pharmacie de l'Église","Pharmacie des Écoles")
 	Set tGroupements=$LISTBUILD("Indépendante","Officinalis","Pharmaciel","Santélia","Indépendante","Indépendante")
 	Set tN=0
@@ -101,6 +106,93 @@ ClassMethod Pharmacies()
 			Do tP.%Save()
 		}
 	}
+}
+
+/// Migration d'un jeu de données existant : ajoute les agences de Rouen, Nantes, Strasbourg, Toulouse, Nice, Rennes, Montpellier, Tours, Dijon, Amiens, Clermont-Ferrand, Reims et Ajaccio (idempotent).
+/// Les pharmacies de Toulouse, Montpellier, Nantes, Strasbourg et Nice sont rattachées à leur agence (historique de commandes compris) ; des pharmacies sont créées à Rouen, Caen,
+/// Rennes et Brest avec pMois mois d'historique. Les cubes sont reconstruits à la fin.
+ClassMethod AjouterAgences(pMois As %Integer = 24) As %Status
+{
+	Set tSC=$$$OK
+	Try {
+		Set ^Pharma.Sim("NoSync")=1
+		Set tEnt=$LISTBUILD($LISTBUILD("ROU","Agence de Rouen","Normandie"),$LISTBUILD("NTE","Agence de Nantes","Pays de la Loire"),$LISTBUILD("STR","Agence de Strasbourg","Grand Est"),$LISTBUILD("TLS","Agence de Toulouse","Occitanie"),
+			$LISTBUILD("NCE","Agence de Nice","Provence-Alpes-Côte d'Azur"),$LISTBUILD("RNS","Agence de Rennes","Bretagne"),$LISTBUILD("MPL","Agence de Montpellier","Occitanie"),
+		$LISTBUILD("TRS","Agence de Tours","Centre-Val de Loire"),$LISTBUILD("DJN","Agence de Dijon","Bourgogne-Franche-Comté"),$LISTBUILD("AMN","Agence d'Amiens","Hauts-de-France"),$LISTBUILD("CFD","Agence de Clermont-Ferrand","Auvergne-Rhône-Alpes"),$LISTBUILD("RMS","Agence de Reims","Grand Est"),$LISTBUILD("AJA","Agence d'Ajaccio","Corse"))
+		Set tNouveaux=""
+		For i=1:1:$LISTLENGTH(tEnt) {
+			Set e=$LIST(tEnt,i),tCode=$LIST(e,1)
+			If ##class(Pharma.Entrepot).CodeIdxExists(tCode) Continue
+			Set tE=##class(Pharma.Entrepot).%New(),tE.Code=tCode,tE.Nom=$LIST(e,2),tE.Region=$LIST(e,3)
+			Do tE.%Save()
+			Set tNouveaux=tNouveaux_$LISTBUILD(tE.%Id())
+			// stock initial (cible et seuil par produit), puis inventaire daté d'il y a 740 jours, comme les autres agences
+			Set tRS=##class(%SQL.Statement).%ExecDirect(,"SELECT ID, Froid, PrixFabricant FROM Pharma.Produit")
+			While tRS.%Next() {
+				Set tPop=1+$RANDOM(4) If tRS.%Get("PrixFabricant")>40 Set tPop=1
+				Set tCible=(60+$RANDOM(120))*tPop*$SELECT(tRS.%Get("Froid"):1,1:3)
+				Set tS=##class(Pharma.StockCourant).%New()
+				Set tS.Produit=##class(Pharma.Produit).%OpenId(tRS.%GetData(1)),tS.Entrepot=tE
+				Set tS.Cible=tCible,tS.Seuil=tCible\3,tS.Quantite=0
+				Do tS.%Save()
+				Do ##class(Pharma.StockCourant).Mouvement(tRS.%GetData(1),tE.%Id(),"Inventaire",tCible,$ZDATETIME((+$HOROLOG-740)_",0",3),"INV-INIT",+$HOROLOG-740+365)
+			}
+		}
+		// pharmacies existantes rattachées à leur agence (la commande garde l'agence de sa pharmacie)
+		Set tMap=$LISTBUILD($LISTBUILD("Toulouse","TLS"),$LISTBUILD("Montpellier","MPL"),$LISTBUILD("Nantes","NTE"),$LISTBUILD("Strasbourg","STR"),$LISTBUILD("Nice","NCE"),$LISTBUILD("Amiens","AMN"))
+		For i=1:1:$LISTLENGTH(tMap) {
+			Set tVille=$LIST($LIST(tMap,i),1),tCode=$LIST($LIST(tMap,i),2)
+			&sql(SELECT ID INTO :tEid FROM Pharma.Entrepot WHERE Code = :tCode)
+			&sql(UPDATE Pharma.Pharmacie SET Entrepot = :tEid WHERE Ville = :tVille)
+			&sql(UPDATE Pharma.Commande SET Entrepot = :tEid WHERE Pharmacie IN (SELECT ID FROM Pharma.Pharmacie WHERE Ville = :tVille))
+		}
+		// nouvelles pharmacies : Normandie et Bretagne, avec leur historique
+		Set tNoms=$LISTBUILD("Pharmacie du Centre","Pharmacie de la Gare","Pharmacie de la Mairie","Pharmacie des Halles","Grande Pharmacie","Pharmacie du Marché","Pharmacie de la Poste","Pharmacie Saint-Michel","Pharmacie de l'Église","Pharmacie des Écoles")
+		Set tGroupements=$LISTBUILD("Indépendante","Officinalis","Pharmaciel","Santélia","Indépendante","Indépendante")
+		Set tVilles=$LISTBUILD($LISTBUILD("Rouen","76","Normandie","ROU"),$LISTBUILD("Caen","14","Normandie","ROU"),$LISTBUILD("Rennes","35","Bretagne","RNS"),$LISTBUILD("Brest","29","Bretagne","RNS"),
+			$LISTBUILD("Tours","37","Centre-Val de Loire","TRS"),$LISTBUILD("Blois","41","Centre-Val de Loire","TRS"),$LISTBUILD("Dijon","21","Bourgogne-Franche-Comté","DJN"),$LISTBUILD("Besançon","25","Bourgogne-Franche-Comté","DJN"),
+			$LISTBUILD("Clermont-Ferrand","63","Auvergne-Rhône-Alpes","CFD"),$LISTBUILD("Reims","51","Grand Est","RMS"),$LISTBUILD("Châlons-en-Champagne","51","Grand Est","RMS"),$LISTBUILD("Ajaccio","2A","Corse","AJA"),$LISTBUILD("Bastia","2B","Corse","AJA"))
+		Set tNouvPh=""
+		For i=1:1:$LISTLENGTH(tVilles) {
+			Set v=$LIST(tVilles,i),tVille=$LIST(v,1)
+			&sql(SELECT COUNT(*) INTO :tNb FROM Pharma.Pharmacie WHERE Ville = :tVille)
+			If tNb>0 Continue
+			Set tCode=$LIST(v,4)
+			&sql(SELECT ID INTO :tEid FROM Pharma.Entrepot WHERE Code = :tCode)
+			For j=1:1:2+$RANDOM(2) {
+				Set tP=##class(Pharma.Pharmacie).%New(),tP.Nom=$LIST(tNoms,1+$RANDOM($LISTLENGTH(tNoms)))
+				Set tP.Ville=tVille,tP.Departement=$LIST(v,2),tP.Region=$LIST(v,3),tP.Groupement=$LIST(tGroupements,1+$RANDOM($LISTLENGTH(tGroupements)))
+				Set tP.Entrepot=##class(Pharma.Entrepot).%OpenId(tEid),tP.Poids=0.4+($RANDOM(18)/10),tP.RemiseNegociee=$RANDOM(8)
+				Do tP.%Save()
+				Set tNouvPh=tNouvPh_$LISTBUILD(tP.%Id()_"^"_tP.Poids)
+			}
+		}
+		If tNouvPh'="" {
+			Do ##class(Pharma.Service).ChargerCache()
+			Set tAujourdhui=+$HOROLOG
+			For tJ=pMois*30:-1:1 {
+				Set tDate=tAujourdhui-tJ
+				If $ZDATE(tDate,10)=0 Continue
+				For i=1:1:$LISTLENGTH(tNouvPh) {
+					Set tPh=$LIST(tNouvPh,i),tAttendu=$PIECE(tPh,"^",2)*0.6,tNb=tAttendu\1+($RANDOM(1000)/1000<(tAttendu-(tAttendu\1)))
+					For k=1:1:tNb {
+						Do ##class(Pharma.Service).CreerCommande($PIECE(tPh,"^",1),tDate_","_(8*3600+$RANDOM(10*3600)),##class(Pharma.Service).TirerCanal(1-(tJ/(pMois*30))),1)
+					}
+				}
+				Do ##class(Pharma.Service).Reappro(100000,tDate_",3600")
+			}
+		}
+		Kill ^Pharma.Sim("NoSync")
+		For tCube="PharmaVentes","PharmaStocks" {
+			Set tSC=##class(%DeepSee.Utils).%BuildCube(tCube,1,0)
+			If $$$ISERR(tSC) Quit
+		}
+		Write "Agences ajoutées, cubes reconstruits",!
+	} Catch ex {
+		Kill ^Pharma.Sim("NoSync")
+		Set tSC=ex.AsStatus()
+	}
+	Quit tSC
 }
 
 /// Molécules réelles (code ATC) déclinées en dosages, princeps et génériques ; laboratoires et prix fictifs.

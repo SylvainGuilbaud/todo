@@ -6,7 +6,7 @@ import { Order } from './pages/order';
 import { Scenarios } from './pages/scenarios';
 import { Dashboard } from './pages/dashboard';
 import { Suivi } from './pages/suivi';
-import { Bi } from './pages/bi';
+import { Pilotage } from './pages/pilotage';
 import { View } from './pages/view';
 
 export const routes: Routes = [
@@ -15,7 +15,7 @@ export const routes: Routes = [
   { path: 'worklist', component: Worklist, canActivate: [authGuard] },
   { path: 'order', component: Order, canActivate: [authGuard] },
   { path: 'scenarios', component: Scenarios, canActivate: [authGuard] },
-  { path: 'bi', component: Bi, canActivate: [authGuard] },
+  { path: 'pilotage', component: Pilotage, canActivate: [authGuard] },
   { path: 'view', component: View, canActivate: [authGuard] },
   { path: 'suivi', component: Suivi, canActivate: [authGuard] },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

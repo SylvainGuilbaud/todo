@@ -92,6 +92,49 @@ def resume_commande(pharmacie, lignes):
     return ph[0], round(montant, 2)
 
 
+def lieux_pharmacie(pharmacie):
+    """Localisation d'une commande avant son enregistrement : qui commande (pharmacie, ville, département, région) et quelle agence la traitera (message CommandeMsg)."""
+    iris = _iris()
+    r = next(iter(iris.sql.exec(
+        "SELECT p.Nom, p.Ville, p.Departement, p.Region, p.Groupement, e.Code, e.Nom, e.Region FROM Pharma.Pharmacie p LEFT JOIN Pharma.Entrepot e ON e.ID = p.Entrepot WHERE p.ID = ?",
+        int(pharmacie))), None)
+    if not r:
+        return {}
+    return {"pharmacie_ville": r[1], "pharmacie_departement": r[2], "pharmacie_region": r[3], "groupement": r[4],
+            "agence": f"{r[6]} ({r[5]})" if r[5] else None, "agence_region": r[7],
+            "demandeur": f"{r[0]} — {r[1]} ({r[2]}), {r[3]}", "destinataire": f"{r[6]} ({r[5]}), {r[7]}" if r[5] else None}
+
+
+_ETAPES = {
+    "Préparée": ("Préparation", "où", "pour"),
+    "Expédiée": ("Expédition", "à partir de", "vers"),
+    "Livrée": ("Livraison", "depuis", "à"),
+}
+
+
+def lieux_statut(commande, vers):
+    """Localisation d'un changement d'état (message StatutMsg) : préparée (où ? pour qui ?), expédiée (de où ? vers où ?), livrée (depuis où ? où ?)."""
+    iris = _iris()
+    r = next(iter(iris.sql.exec(
+        "SELECT c.Pharmacie->Nom, c.Pharmacie->Ville, c.Pharmacie->Departement, c.Pharmacie->Region, c.Entrepot->Code, c.Entrepot->Nom, c.Entrepot->Region, c.Canal "
+        "FROM Pharma.Commande c WHERE c.ID = ?", int(commande))), None)
+    if not r:
+        return {}
+    agence, ph = f"{r[5]} ({r[4]}), {r[6]}", f"{r[0]} — {r[1]} ({r[2]}), {r[3]}"
+    etape = _ETAPES.get(vers, ("Étape", "de", "vers"))
+    d = {"etape": etape[0], "pharmacie": f"{r[0]} ({r[1]})", "pharmacie_ville": r[1], "pharmacie_departement": r[2], "pharmacie_region": r[3],
+         "agence": f"{r[5]} ({r[4]})", "agence_region": r[6], "canal": r[7]}
+    if vers == "Préparée":
+        d.update(lieu_depart=agence, lieu_arrivee=ph, description=f"Préparée à {agence}, pour {ph}")
+    elif vers == "Expédiée":
+        d.update(lieu_depart=agence, lieu_arrivee=ph, description=f"Expédiée à partir de {agence}, vers {ph}")
+    elif vers == "Livrée":
+        d.update(lieu_depart=agence, lieu_arrivee=ph, description=f"Livrée depuis {agence}, à {ph}")
+    else:
+        d.update(lieu_depart=agence, lieu_arrivee=ph, description=f"{vers} : agence {agence}, pharmacie {ph}")
+    return d
+
+
 def is_ok(status):
     """Un statut pyprod / IRIS est OK s'il vaut 1 (ou s'il se convertit en ``True``)."""
     try:

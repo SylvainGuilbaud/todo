@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import { Retour } from '../retour';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { SWAGGER } from '../api';
 import { L } from '../i18n';
@@ -16,14 +17,17 @@ const permise = (u: string) => (u.startsWith('/') && !u.startsWith('//')) || u =
   selector: 'app-view',
   template: `
     @if (url(); as u) {
-      <div class="bar"><h2>{{ titre() }}</h2><a [href]="u" target="_blank" class="muted">↗ {{ L('Nouvelle fenêtre', 'New window') }}</a></div>
+      <div class="bar">
+        @if (retour.dernier(); as c) { <button class="sec" (click)="retour.revenir()" [title]="c.titre">← {{ L('Retour', 'Back') }} : {{ c.titre }}</button> }
+        <h2>{{ titre() }}</h2><a [href]="u" target="_blank" class="muted">↗ {{ L('Nouvelle fenêtre', 'New window') }}</a></div>
       <iframe [src]="src()" [title]="titre()"></iframe>
     } @else { <p class="muted">{{ L('Adresse non autorisée.', 'Address not allowed.') }}</p> }`,
-  styles: `.bar { display: flex; align-items: baseline; gap: 1rem; } h2 { margin: .2rem 0 .6rem; font-size: 1.1rem; }
+  styles: `.bar { display: flex; align-items: center; gap: 1rem; } h2 { margin: .2rem 0 .6rem; font-size: 1.1rem; }
     iframe { width: 100%; height: calc(100vh - 7rem); min-height: 32rem; border: 1px solid #d8dee9; border-radius: 8px; background: #fff; }`,
 })
 export class View {
   private readonly san = inject(DomSanitizer);
+  protected readonly retour = inject(Retour);
   protected readonly L = L;
   private readonly q = toSignal(inject(ActivatedRoute).queryParamMap);
   readonly url = computed(() => { const u = this.q()?.get('u') ?? ''; return permise(u) ? u : ''; });

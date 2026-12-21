@@ -53,6 +53,14 @@ class CommandeMsg(JsonSerialize):
     pharmacie_nom = None    # lisibilité de la trace : nom de la pharmacie, montant HT estimé et lignes détaillées (produit, nom, quantité, prix) de la commande
     montant_estime = None
     description = None      # texte de synthèse des produits commandés (démo : lisible dans le Visual Trace sans ouvrir les lignes)
+    demandeur = None        # localisation : par qui (pharmacie, ville, département, région) et pour qui (agence qui traite la commande)
+    destinataire = None
+    pharmacie_ville = None
+    pharmacie_departement = None
+    pharmacie_region = None
+    groupement = None
+    agence = None
+    agence_region = None
     lignes = None           # panier explicite [{"produit": ID, "quantite": N}, ...] (commande passée par l'API) ; absent pour les commandes simulées
 
 
@@ -103,7 +111,7 @@ class CommandeBS(BusinessService):
             if not lignes:
                 return Status.OK()          # aucun produit disponible dans l'agence : pas de commande
             nom, montant = flow.resume_commande(input["pharmacie"], lignes)
-            message = CommandeMsg(pharmacie=input["pharmacie"], canal=input["canal"], lignes=lignes, panier=json.dumps(lignes, ensure_ascii=False), pharmacie_nom=nom, description=flow.texte_commande(lignes), montant_estime=montant)
+            message = CommandeMsg(pharmacie=input["pharmacie"], canal=input["canal"], lignes=lignes, panier=json.dumps(lignes, ensure_ascii=False), pharmacie_nom=nom, description=flow.texte_commande(lignes), montant_estime=montant, **flow.lieux_pharmacie(input["pharmacie"]))
             status, _ = flow.sync_call(self, self.target_config_names.split(",")[0].strip(), message)
             return status
         except Exception as e:
@@ -156,11 +164,24 @@ class StatutMsg(JsonSerialize):
     commande = Column(datatype="int", index=True)
     de = Column()       # statut actuel
     vers = Column()     # statut visé
+    # localisation (préparée : où / pour qui ; expédiée : à partir d'où / vers où ; livrée : depuis où / où), dans le corps JSON du message
+    etape = None
+    description = None
+    lieu_depart = None
+    lieu_arrivee = None
+    agence = None
+    agence_region = None
+    pharmacie = None
+    pharmacie_ville = None
+    pharmacie_departement = None
+    pharmacie_region = None
+    canal = None
 
 
 class LogistiqueResult(JsonSerialize):
     avances = Column(datatype="int")
     statut = Column()
+    description = None      # localisation de l'étape franchie (voir StatutMsg)
 
 
 class LogistiqueAdapter(InboundAdapter):
@@ -189,7 +210,7 @@ class LogistiqueBS(BusinessService):
                 # le message part dans la session du message de commande initial (celle qui a créé la commande) : sa trace se complète d'un état à l'autre ;
                 # sans session connue (historique), une nouvelle trace est ouverte
                 host._SessionId = str(c["session"]) if c["session"] else ""
-                flow.sync_call(self, cible, StatutMsg(commande=c["commande"], de=c["de"], vers=c["vers"]))
+                flow.sync_call(self, cible, StatutMsg(commande=c["commande"], de=c["de"], vers=c["vers"], **flow.lieux_statut(c["commande"], c["vers"])))
             host._SessionId = ""
             return Status.OK()
         except Exception as e:
@@ -219,8 +240,9 @@ class LogistiqueBO(BusinessOperation):
     def avancer_commande(self, request):
         try:
             statut = flow.avancer_commande(request.commande)
-            IRISLog.Info(f"Commande {request.commande} : {request.de} → {statut}")
-            return Status.OK(), LogistiqueResult(avances=1, statut=statut)
+            lieux = flow.lieux_statut(request.commande, statut)
+            IRISLog.Info(f"Commande {request.commande} : {request.de} → {statut} · {lieux.get('description', '')}")
+            return Status.OK(), LogistiqueResult(avances=1, statut=statut, description=lieux.get("description"))
         except Exception as e:
             IRISLog.Error(f"LogistiqueBO.avancer_commande : {e}")
             return Status.ERROR(f"LogistiqueBO.avancer_commande : {e}"), None

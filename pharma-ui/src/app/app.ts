@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Api, Simulation } from './api';
 import { AuthService, DEMO_ACCOUNTS, DEMO_PASSWORD } from './auth';
+import { Retour } from './retour';
 import { L, LANG, T, setLang } from './i18n';
 
 
@@ -14,7 +15,7 @@ import { L, LANG, T, setLang } from './i18n';
         <div class="logo"><span>💊</span><div><b>PHARMA</b><small>InterSystems IRIS</small></div></div>
         <nav>
           <a routerLink="/dashboard" routerLinkActive="on"><i>📊</i>{{ L('Tableaux de bord', 'Dashboards') }}</a>
-          <a routerLink="/bi" routerLinkActive="on"><i>🧊</i>{{ L('Analyses BI', 'BI analytics') }}</a>
+          <a routerLink="/pilotage" routerLinkActive="on"><i>🧭</i>{{ L('Pilotage', 'Steering') }}</a>
           <a routerLink="/scenarios" routerLinkActive="on"><i>🎬</i>{{ L('Scénarios de démo', 'Demo scenarios') }}</a>
           <a routerLink="/worklist" routerLinkActive="on"><i>✅</i>{{ t.worklist }}</a>
           <a routerLink="/order" routerLinkActive="on"><i>🛒</i>{{ t.newOrder }}</a>
@@ -58,6 +59,7 @@ export class App implements OnInit, OnDestroy {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly api = inject(Api);
+  private readonly retour = inject(Retour);   // instancié dès le départ : mémorise l'écran d'origine à chaque ouverture d'une page IRIS
   protected readonly t = T;
   protected readonly L = L;
   protected readonly lang = LANG;
