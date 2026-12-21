@@ -1,7 +1,7 @@
 services:
   # The named volume is created root-owned; IRIS runs as irisowner (UID 51773)
   iris-init-perms:
-    image: containers.intersystems.com/intersystems/iris:latest-cd
+    image: containers.intersystems.com/intersystems/irishealth:2026.3
     profiles: ["init"]   # never started by a plain `up`; run through ./up.sh (`run --rm` deletes it afterwards)
     user: root
     entrypoint: ["sh", "-c", "mkdir -p /iris/databases && chown -R 51773:51773 /iris"]
@@ -17,7 +17,7 @@ services:
   #        ./scripts -> tâches planifiées (tests unitaires, purge des messages d'interop > 30 jours), DSW + MDX2JSON, construction des cubes, métriques Prometheus (étape 8)
   #      Idempotent ; BOOTSTRAP_FORCE=1 rejoue tout. Les données (observations, référentiels) ne sont pas dans le dépôt.
   iris:
-    image: containers.intersystems.com/intersystems/iris:latest-cd
+    image: containers.intersystems.com/intersystems/irishealth:2026.3
     container_name: todo-iris
     hostname: iris-todo
     # stop_grace_period: 120s   # let IRIS shut down cleanly
