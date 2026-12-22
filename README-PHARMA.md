@@ -59,7 +59,7 @@ l'API répond **202 « En validation »** avec le numéro de session et le lien 
 * **BPL** (`Pharma.BPL.ValidationDeuxNiveaux`, à ouvrir dans le Business Process Designer) : pharmacien responsable, puis, au-delà de 10 000 € HT, direction commerciale (rôle « Direction commerciale »), puis enregistrement.
 
 `auto` choisit le BPL au-delà de 10 000 € HT, sinon pyprod. Les valideurs utilisent l'API : `GET /validations` (leur liste de travail), `POST /validations/{id}` (`Valider` ou `Refuser`), ce qui permet d'intégrer l'écran de validation aux UI des professionnels.
-La trace complète (tâche créée, réponse du valideur, enregistrement) se lit dans le **Visual Trace** : `/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID=n`.
+La trace complète (tâche créée, réponse du valideur, enregistrement) se lit dans le **Visual Trace** : `/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID=n`.
 
 Comptes IRIS de démonstration (mot de passe `IRIS4Good/`, à changer hors démo). Ils sont créés dans `iris-merge.cpf` (rôle `PharmaValideur` + `CreateUser` avec `PasswordHash` PBKDF2-SHA512) ; `Pharma.Setup:Workflow` ajoute ensuite les privilèges SQL et les membres des rôles de workflow :
 `pharmacien.resp`, `logistique.resp` (rôle « Validation commandes »), `direction.co` (rôles « Validation commandes » et « Direction commerciale »). `_SYSTEM` garde son mot de passe `SYS`.

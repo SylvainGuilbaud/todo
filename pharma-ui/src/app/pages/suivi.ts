@@ -28,7 +28,7 @@ import { L, T } from '../i18n';
           <tr><td>{{ c.id }}</td><td>{{ c.dateHeure.substring(0, 19) }}</td><td>{{ c.pharmacie }}</td><td>{{ c.canal }}</td><td><span class="chip" [class.teal]="c.statut === 'Livrée'">{{ c.statut }}</span></td>
             <td>{{ c.montant | number:'1.2-2' }} €</td><td>@if (c.traceUrl) { <a [routerLink]="['/view']" [queryParams]="vq(c.traceUrl, 'Visual Trace')">🔍 {{ L('Ouvrir', 'Open') }}</a> } @else { <span class="muted">—</span> }</td></tr>
         }</tbody></table></div>
-    <p><a [routerLink]="['/view']" [queryParams]="vq(swagger, 'Swagger UI')">🧭 {{ t.openSwagger }}</a> · <a [routerLink]="['/view']" [queryParams]="vq('/csp/pharma/EnsPortal.MessageViewer.zen?$NAMESPACE=PHARMA', 'Messages')">📨 {{ t.openMessages }}</a> · <a [routerLink]="['/view']" [queryParams]="vq('/csp/pharma/EnsPortal.ProductionConfig.zen?$NAMESPACE=PHARMA', 'Production')">⚙️ Production</a></p>`,
+    <p><a [routerLink]="['/view']" [queryParams]="vq(swagger, 'Swagger UI')">🧭 {{ t.openSwagger }}</a> · <a [routerLink]="['/view']" [queryParams]="vq('/csp/healthshare/pharma/EnsPortal.MessageViewer.zen?$NAMESPACE=PHARMA', 'Messages')">📨 {{ t.openMessages }}</a> · <a [routerLink]="['/view']" [queryParams]="vq('/csp/healthshare/pharma/EnsPortal.ProductionConfig.zen?$NAMESPACE=PHARMA', 'Production')">⚙️ Production</a></p>`,
   styles: `.dern { margin: 1rem 0; } .cards { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; } .cards b { display: block; font-size: 1.6rem; } .cards span { color: #667; font-size: .85rem; }`,
 })
 export class Suivi implements OnInit, OnDestroy {

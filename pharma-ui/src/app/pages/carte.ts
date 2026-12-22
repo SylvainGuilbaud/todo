@@ -1,7 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, effect, inject, output, signal, untracked } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { Router } from '@angular/router';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { vq } from './view';
 import { geoConicConformal, geoPath } from 'd3-geo';
 import type { Feature, FeatureCollection } from 'geojson';
 import { Retour } from '../retour';
@@ -38,8 +40,16 @@ const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(
   template: `
     <div class="bar">
       @for (m of mesures; track m.id) { <button [class.sec]="mesure() !== m.id" (click)="mesure.set(m.id)">{{ m.label }}</button> }
+      <span class="annees"><span class="src">{{ L('Années', 'Years') }}</span>
+        <button [class.sec]="choixAnnees().length > 0" (click)="toutesAnnees()">{{ L('Toutes', 'All') }}</button>
+        @for (a of annees(); track a) { <button [class.sec]="!choixAnnees().includes(a)" (click)="basculerAnnee(a, $event)" [title]="L('Clic : une seule année · Maj/Cmd/Ctrl + clic : ajouter ou retirer une année', 'Click: single year · Shift/Cmd/Ctrl + click: add or remove a year')">{{ a }}</button> }</span>
+      <button class="sec mini" (click)="mdxOuvert.set(!mdxOuvert())" [title]="L('Afficher les requêtes MDX', 'Show the MDX queries')">MDX</button>
+      <button class="sec mini" (click)="analyzer()" title="Analyzer">↗ Analyzer</button>
       <span class="src">MDX · PharmaVentes · {{ L('par département et par agence', 'by département and branch') }}</span>
     </div>
+    @if (mdxOuvert()) {
+      <section class="panel mdx">@for (q of requetes(); track q.titre) { <div><b>{{ q.titre }}</b><pre>{{ q.mdx }}</pre></div> }</section>
+    }
     <div class="cols">
       <section class="panel map">
         @if (erreur()) { <p class="error">{{ erreur() }}</p> }
@@ -89,6 +99,7 @@ const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(
     </ng-template>
     @if (detail(); as d) { <app-detail-popup [titre]="d.titre" source="PharmaVentes" [donnees]="d.donnees" [erreur]="d.erreur" [pageInitiale]="pageDetail().page" [tailleInitiale]="pageDetail().taille" (fermer)="detail.set(null)" (lien)="lien.emit($event)" /> }`,
   styles: `
+    .annees { display: inline-flex; align-items: center; gap: .3rem; margin: 0 .6rem; } .mdx pre { background: #f6f8fc; padding: .5rem; border-radius: 8px; white-space: pre-wrap; font-size: .8rem; margin: .2rem 0 .6rem; }
     .dep { cursor: pointer; } tr.dep:hover td { background: #f3f7ff; } path.dep:hover { opacity: .8; }
     .fil { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .6rem; font-size: .85rem; } .fil a { cursor: pointer; color: var(--blue); font-weight: 600; } button.mini { padding: .15rem .6rem; font-size: .8rem; }
     .fond { position: fixed; inset: 0; background: #0b254566; z-index: 50; display: grid; place-items: center; padding: 1.5rem; }
@@ -102,6 +113,27 @@ const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(
 export class Carte implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly ds = inject(DeepSee);
+  private readonly router = inject(Router);
+  /** Années du cube et années retenues (aucune retenue = toutes) : appliquées en filtre MDX (%FILTER sur un ensemble de membres) à toutes les requêtes de la carte. */
+  annees = signal<string[]>([]); choixAnnees = signal<string[]>([]); mdxOuvert = signal(false);
+  private readonly filtreAnnees = computed(() => this.choixAnnees().length ? ` %FILTER {${this.choixAnnees().map(a => DeepSee.membre({ dim: 'Date', hier: 'H1', niveau: 'Annee', cle: a })).join(',')}}` : '');
+  /** Clic simple : cette année seule (re-clic : toutes) ; avec Maj / Cmd / Ctrl : ajoute ou retire l'année de la sélection. */
+  basculerAnnee(a: string, e?: MouseEvent) {
+    const multi = !!(e && (e.shiftKey || e.metaKey || e.ctrlKey));
+    this.choixAnnees.update(c => multi ? (c.includes(a) ? c.filter(x => x !== a) : [...c, a].sort()) : (c.length === 1 && c[0] === a ? [] : [a]));
+    this.rafraichir();
+  }
+  toutesAnnees() { this.choixAnnees.set([]); this.rafraichir(); }
+  private rafraichir() { this.charger(); this.chargerPharmacies(); }
+  /** Requêtes MDX effectivement émises par la carte (départements, agences, détail de la sélection). */
+  protected readonly requetes = computed(() => {
+    const f = this.filtreAnnees(), q = (n: string) => `SELECT {[Measures].[CA],[Measures].[Quantite]} ON 0, NON EMPTY ${n}.Members ON 1 FROM [PharmaVentes]${f}`;
+    const r = [{ titre: L('Départements (couleur de la carte)', 'Départements (map colour)'), mdx: q('[Pharmacie].[H1].[Departement]') }, { titre: L('Agences (cercles)', 'Branches (circles)'), mdx: q('[Entrepot].[H1].[Entrepot]') }];
+    const c = this.contexte(), a = this.axe();
+    if (c && a) r.push({ titre: L('Détail de la sélection', 'Selection breakdown'), mdx: `SELECT {[Measures].[CA],[Measures].[Quantite]} ON 0, NON EMPTY [${a.dim}].[${a.hier}].[${a.niveau}].Members ON 1 FROM [PharmaVentes]${DeepSee.contexte([c])}${f}` });
+    if (c) r.push({ titre: L('Lignes sources', 'Source rows'), mdx: `DRILLTHROUGH MAXROWS 10000 SELECT {[Measures].[CA]} ON 0 FROM [PharmaVentes]${DeepSee.contexte([c])}${f}` });
+    return r;
+  });
   protected readonly L = L; protected readonly W = W; protected readonly H = H; protected readonly mesures = MESURES;
   mesure = signal<Mesure>('CA');
   erreur = signal('');
@@ -117,23 +149,24 @@ export class Carte implements OnInit, OnDestroy {
   libelleContexte() { return this.dept()?.nom ?? this.region()?.nom ?? ''; }
   /** État de la carte à mémoriser : mesure, région / département, axe de détail et pop-up ouvert (avec sa page). */
   etat(pop?: { page: number; taille: number }) {
-    return { mesure: this.mesure(), region: this.region(), dept: this.dept(), axe: this.axeChoisi(), detail: this.detail() ? { ...pop } : null };
+    return { annees: this.choixAnnees(), mesure: this.mesure(), region: this.region(), dept: this.dept(), axe: this.axeChoisi(), detail: this.detail() ? { ...pop } : null };
   }
 
   ngOnInit() {
-    const e = this.retour.consommer<{ mesure: Mesure; region: { nom: string } | null; dept: { code: string; nom: string } | null; axe: string; detail: { page?: number; taille?: number } | null }>('carte');
+    const e = this.retour.consommer<{ annees?: string[]; mesure: Mesure; region: { nom: string } | null; dept: { code: string; nom: string } | null; axe: string; detail: { page?: number; taille?: number } | null }>('carte');
     if (e) {
-      this.mesure.set(e.mesure); this.region.set(e.region); this.dept.set(e.dept); this.axeChoisi.set(e.axe ?? '');
+      this.choixAnnees.set(e.annees ?? []); this.mesure.set(e.mesure); this.region.set(e.region); this.dept.set(e.dept); this.axeChoisi.set(e.axe ?? '');
       if (e.detail) { this.voirSelection(); this.pageDetail.set({ page: e.detail.page ?? 0, taille: e.detail.taille ?? 25 }); }
     }
     this.http.get<FeatureCollection>('geo/departements.geojson').subscribe(g => this.geo.set(g));
     this.ds.niveaux('PharmaVentes').subscribe(n => this.niveauxCube.set(n));
+    this.ds.mdx('SELECT {[Measures].[CA]} ON 0, NON EMPTY [Date].[H1].[Annee].Members ON 1 FROM [PharmaVentes]').subscribe(g => this.annees.set(g.lignes.map(l => String(l.cle ?? l.libelle))));
     this.chargerRegions(); this.charger(); this.timer = setInterval(() => this.charger(), 10000);
   }
   ngOnDestroy() { clearInterval(this.timer); }
 
   private charger() {
-    const q = (niveau: string) => `SELECT {[Measures].[CA],[Measures].[Quantite]} ON 0, NON EMPTY ${niveau}.Members ON 1 FROM [PharmaVentes]`;
+    const q = (niveau: string) => `SELECT {[Measures].[CA],[Measures].[Quantite]} ON 0, NON EMPTY ${niveau}.Members ON 1 FROM [PharmaVentes]${this.filtreAnnees()}`;
     const ko = (e: unknown) => this.erreur.set(String((e as Error)?.message ?? e));
     if (!this.regions()) this.chargerRegions();   // nouvelle tentative tant que les régions ne sont pas chargées
     this.ds.mdx(q('[Pharmacie].[H1].[Departement]')).subscribe({ next: g => { this.depts.set(g); this.erreur.set(''); }, error: ko });
@@ -234,7 +267,7 @@ export class Carte implements OnInit, OnDestroy {
   protected readonly vueGrille = signal<Grille | null>(null);
   private chargerPharmacies() {
     const c = this.contexte(), a = this.axe(); if (!c || !a) { this.vueGrille.set(null); return; }
-    this.ds.vue('PharmaVentes', ['CA', 'Quantite'], a, [c]).subscribe({ next: g => this.vueGrille.set(g), error: e => this.erreur.set(String(e?.message ?? e)) });
+    this.ds.vue('PharmaVentes', ['CA', 'Quantite'], a, [c], this.filtreAnnees()).subscribe({ next: g => this.vueGrille.set(g), error: e => this.erreur.set(String(e?.message ?? e)) });
   }
   choixAxe(cle: string) { this.axeChoisi.set(cle); this.vueGrille.set(null); this.chargerPharmacies(); }
   protected readonly pharmacies = computed(() => { const g = this.vueGrille(), c = this.col(g); return (g?.lignes ?? []).map(l => ({ libelle: l.libelle, cle: l.cle ?? l.libelle, v: l.valeurs[c] ?? 0 })).sort((a, b) => b.v - a.v); });
@@ -242,8 +275,23 @@ export class Carte implements OnInit, OnDestroy {
   voirSelection() {
     const c = this.contexte(); if (!c) return;
     this.pageDetail.set({ page: 0, taille: 25 });
-    this.detail.set({ titre: `${this.dept()?.nom ?? this.region()?.nom}` });
-    this.ds.detail('PharmaVentes', [c]).subscribe({ next: d => this.detail.update(x => x && { ...x, donnees: d }), error: e => this.detail.update(x => x && { ...x, erreur: String(e?.message ?? e) }) });
+    this.detail.set({ titre: `${this.dept()?.nom ?? this.region()?.nom}${this.choixAnnees().length ? ' · ' + this.choixAnnees().join(', ') : ''}` });
+    this.ds.detail('PharmaVentes', [c], 10000, this.filtreAnnees()).subscribe({ next: d => this.detail.update(x => x && { ...x, donnees: d }), error: e => this.detail.update(x => x && { ...x, erreur: String(e?.message ?? e) }) });
+  }
+  /** Ouvre dans l'Analyzer la vue affichée (mesure, sélection géographique, axe de détail) sous forme de pivot structuré. */
+  async analyzer() {
+    const c = this.contexte(), a = this.axe(), m = MESURES.find(x => x.id === this.mesure())!;
+    const n = a ?? { dim: 'Pharmacie', hier: 'H1', niveau: 'Region' };
+    const titre = `${m.label} · ${c?.nom ?? 'France'} › ${a ? a.caption : 'Région'}`;
+    const filtres = c ? [{ spec: DeepSee.membre(c), key: `&[${c.cle}]`, text: c.nom }] : [];
+    const an = this.choixAnnees();
+    if (an.length) filtres.push({ spec: `{${an.map(a => DeepSee.membre({ dim: 'Date', hier: 'H1', niveau: 'Annee', cle: a })).join(',')}}`, key: an.length > 1 ? `{${an.map(a => `&[${a}]`).join(',')}}` : `&[${an[0]}]`, text: an.join(', ') });
+    try {
+      const res = await firstValueFrom(this.http.post<{ pivot: string }>('/pharma/api/pivot-mdx', { cube: 'PharmaVentes', titre, mesure: `[Measures].[${m.id}]`, mesureTexte: m.label,
+        lignes: { spec: `[${n.dim}].[${n.hier}].[${n.niveau}].Members`, ordre: 'BDESC' }, filtres }));
+      this.lien.emit({ page: 0, taille: 25 });   // Pilotage mémorise la carte (sélection, axe) pour le retour
+      this.router.navigate(['/view'], { queryParams: vq(`/csp/healthshare/pharma/_DeepSee.UI.Analyzer.zen?PIVOT=${res.pivot}.pivot&$NAMESPACE=PHARMA`, 'Analyzer · ' + titre) });
+    } catch (e) { this.erreur.set(String((e as Error)?.message ?? e)); }
   }
   isNum(v: unknown) { return typeof v === 'number'; }
   nb(v: number) { return v.toLocaleString(LOCALE, { maximumFractionDigits: 2 }); }

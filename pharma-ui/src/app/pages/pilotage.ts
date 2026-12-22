@@ -1,16 +1,18 @@
 import { Component, HostListener, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Observable, catchError, of } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { Observable, catchError, firstValueFrom, of } from 'rxjs';
 import { GATEWAY } from '../api';
 import { DeepSee, Detail, Grille, Membre, Niveau } from '../deepsee';
 import { L, LOCALE } from '../i18n';
 import { ChartCmp } from './chart';
 import { Retour } from '../retour';
 import { Carte } from './carte';
+import { Question } from './question';
 import { DetailPopup } from './detail-popup';
 import { vq } from './view';
 
-type Onglet = 'ventes' | 'stocks' | 'jour' | 'carte';
+type Onglet = 'ventes' | 'stocks' | 'jour' | 'carte' | 'question';
 /** Un panneau : une requête DeepSee (pivot enregistré ou MDX sur un cube) affichée en graphique ou en tableau. */
 interface Panneau {
   id: string; titre: string; type: 'bar' | 'line' | 'doughnut' | 'table'; large?: boolean; horizontal?: boolean; chrono?: boolean; recentPremier?: boolean; fenetre?: boolean; drill?: Drill; cols?: number[]; unite?: string;
@@ -46,6 +48,7 @@ const KPI_JOUR: Kpi[] = [
 
 const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] }> = {
   carte: { titre: L('Carte', 'Map'), kpis: [], panneaux: [] },
+  question: { titre: L('Question', 'Ask'), kpis: [], panneaux: [] },
   ventes: {
     titre: L('Ventes', 'Sales'), kpis: KPI_VENTES, panneaux: [
       { id: 'v1', titre: L('CA HT par mois (ensemble des données)', 'Revenue per month (all data)'), type: 'line', large: true, fenetre: true, mdx: 'SELECT {[Measures].[CA]} ON 0, NON EMPTY [Date].[H1].[Mois].Members ON 1 FROM [PharmaVentes]', cols: [0], drill: { cube: 'PharmaVentes', mesures: ['CA'] } },
@@ -87,7 +90,7 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
 /** Tableaux de bord de pilotage : toutes les données viennent de l'API REST DeepSee d'IRIS (/api/deepsee), par pivots enregistrés ou requêtes MDX sur les cubes. */
 @Component({
   selector: 'app-pilotage',
-  imports: [ChartCmp, RouterLink, Carte, DetailPopup],
+  imports: [ChartCmp, RouterLink, Carte, DetailPopup, Question],
   template: `
     <h1>🧭 {{ L('Pilotage', 'Steering') }}</h1>
     <p class="muted">{{ L("Tableaux de bord alimentés par l'API REST DeepSee d'IRIS : pivots enregistrés et requêtes MDX sur les cubes PharmaVentes et PharmaStocks (actualisation toutes les 10 s).",
@@ -96,6 +99,7 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
       @for (o of onglets; track o) { <button [class.sec]="onglet() !== o" (click)="choisir(o)">{{ def[o].titre }}</button> }
     </div>
     @if (onglet() === 'carte') { <app-carte (lien)="memoriser($event)" /> }
+    @if (onglet() === 'question') { <app-question /> }
     @if (fenetre(); as f) {
       <p class="fenetre">🕒 {{ L('Fenêtre temporelle', 'Time window') }} : <b>{{ f.deLib }} → {{ f.aLib }}</b> <span class="src">{{ L('appliquée aux autres panneaux et indicateurs', 'applied to the other panels and indicators') }}</span>
         <button class="sec mini" (click)="effacerFenetre()">✕ {{ L('Effacer', 'Clear') }}</button></p>
@@ -107,7 +111,7 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
     @if (menu(); as m) {
       <div class="fond" (click)="menu.set(null)"><section class="panel modale menu" (click)="$event.stopPropagation()">
         <header><h3>@if (m.membre) { {{ L('Détailler', 'Drill into') }} « {{ m.membre.nom }} » <span class="src">({{ m.niveau }})</span> } @else { {{ L('Afficher', 'Show') }} « {{ m.p.titre }} » {{ L('par une autre dimension', 'by another dimension') }} }</h3><button class="sec mini" (click)="menu.set(null)">✕</button></header>
-        <p class="muted">{{ L('Choisissez la dimension du cube ' + m.p.drill!.cube + ' à afficher (le contexte déjà sélectionné est conservé) :', 'Choose the ' + m.p.drill!.cube + ' cube dimension to show (the current context is kept):') }}</p>
+        <p class="muted">{{ L('Choisissez la dimension du cube à afficher (le contexte déjà sélectionné est conservé) :', 'Choose the cube dimension to show (the current context is kept):') }} ({{ m.p.drill!.cube }})</p>
         <div class="opts">@for (n of m.options; track n.dim + n.hier + n.niveau; let k = $index) { <button [class.sec]="k > 0" (click)="descendre(n)">{{ n.caption }}</button> }</div>
         @if (m.membre) { <p style="margin-top:1rem"><button class="sec" (click)="voirDetail(m.p, m.membre!)">🔎 {{ L('Afficher les lignes sources', 'Show source rows') }}</button></p> }
       </section></div>
@@ -120,6 +124,8 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
             @if (p.drill) { <button class="sec mini dim" (click)="ouvrirDimensions(p)" [title]="L('Afficher par une autre dimension du cube (ou clic droit sur un élément)', 'Show by another cube dimension (or right-click an item)')">⤵</button> }
             <button class="sec mini" (click)="agrandir(p)" [title]="agrandi() === p.id ? L('Revenir à la taille initiale (Échap)', 'Back to normal size (Esc)') : L('Afficher en grand', 'Enlarge')">{{ agrandi() === p.id ? '⤡' : '⤢' }}</button>
             <button class="sec mini" (click)="basculer(p)" [title]="mode(p) === 'graphique' ? L('Afficher le tableau de données', 'Show the data table') : L('Afficher le graphique', 'Show the chart')">{{ mode(p) === 'graphique' ? '▦' : '📊' }}</button>
+            <button class="sec mini" (click)="basculerApi(p)" [title]="L('Afficher les API REST consommées par ce composant', 'Show the REST APIs used by this component')">API</button>
+            @if (p.drill && (chemin(p).length || axeLibre(p))) { <button class="sec mini" (click)="analyzerDrill(p)" title="Analyzer">↗</button> }
             @if (p.pivot && !chemin(p).length) { <a [routerLink]="['/view']" [queryParams]="vq(analyzer(p.pivot), 'Analyzer · ' + p.pivot)" title="Analyzer" (click)="memoriser()">↗</a> }</header>
           @if (p.drill) {
             <nav class="fil">
@@ -132,6 +138,11 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
                 @if (!axeLibre(p)) { <span>›</span> <b>{{ L('par', 'by') }} {{ chemin(p)[chemin(p).length - 1].axe.caption }}</b> }
               } @else { <small class="src">{{ L('Cliquez sur un élément pour le détailler (drill-down)', 'Click an item to drill down') }}{{ p.fenetre ? ' · ' + L('glissez sur le graphique pour choisir une fenêtre de temps', 'drag on the chart to select a time window') : '' }}</small> }
             </nav>
+          }
+          @if (apiOuvertes().has(p.id)) {
+            <div class="api">
+              @for (a of appels(p); track $index) { <div><b>{{ a.methode }}</b> <code>{{ a.url }}</code> <span class="src">{{ a.note }}</span>@if (a.corps) { <pre>{{ a.corps }}</pre> }</div> }
+            </div>
           }
           @if (erreurs()[p.id]) { <p class="error">{{ erreurs()[p.id] }}</p> }
           @else if (!donnees()[p.id]) { <p class="muted">…</p> }
@@ -146,6 +157,7 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
       }
     </div>`,
   styles: `
+    .api { background: #f6f8fc; border-radius: 8px; padding: .5rem .7rem; margin-bottom: .6rem; font-size: .8rem; } .api pre { margin: .2rem 0 .5rem; white-space: pre-wrap; word-break: break-word; } .api b { color: #1d4ed8; }
     .fenetre { background: #eaf1ff; border-radius: 10px; padding: .5rem .9rem; margin: 0 0 1rem; display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; }
     .tabs { display: flex; gap: .5rem; margin: .8rem 0; }
     .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
@@ -170,9 +182,11 @@ const ONGLETS: Record<Onglet, { titre: string; kpis: Kpi[]; panneaux: Panneau[] 
 })
 export class Pilotage implements OnInit, OnDestroy {
   private readonly ds = inject(DeepSee);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   protected readonly L = L; protected readonly vq = vq;
   protected readonly def = ONGLETS;
-  protected readonly onglets: Onglet[] = ['ventes', 'stocks', 'jour', 'carte'];
+  protected readonly onglets: Onglet[] = ['ventes', 'stocks', 'jour', 'carte', 'question'];
   onglet = signal<Onglet>('ventes');
   donnees = signal<Record<string, Grille>>({});
   erreurs = signal<Record<string, string>>({});
@@ -244,6 +258,44 @@ export class Pilotage implements OnInit, OnDestroy {
   }
   surbrillance(p: Panneau) { const f = this.fenetre(); return f && f.pid === p.id ? { from: f.i0, to: f.i1 } : null; }
   effacerFenetre() { this.fenetre.set(null); this.charger(); }
+  /** Drill-down en cours : enregistre la vue affichée (axe, contexte, mesures) comme pivot structuré et l'ouvre dans l'Analyzer. */
+  async analyzerDrill(p: Panneau) {
+    const dr = p.drill; if (!dr) return;
+    const c = this.chemin(p), ax = this.axeLibre(p) ?? c.at(-1)?.axe; if (!ax) return;
+    const g = this.donnees()[p.id], par = new Map<string, Membre>(); for (const m of c) par.set(`${m.dim}.${m.hier}`, m);
+    const filtres = [...par.values()].map(m => ({ spec: DeepSee.membre(m), key: `&[${m.cle}]`, text: m.nom }));
+    const titre = `${p.titre}${c.length ? ' › ' + c.map(e => e.nom).join(' › ') : ''} › ${ax.caption}`;
+    try {
+      const res = await firstValueFrom(this.http.post<{ pivot: string }>('/pharma/api/pivot-mdx', { cube: dr.cube, titre, mesure: `[Measures].[${dr.mesures[0]}]`,
+        mesures: dr.mesures.map((m, i) => ({ spec: `[Measures].[${m}]`, text: g?.colonnes[i] ?? m })), lignes: { spec: `[${ax.dim}].[${ax.hier}].[${ax.niveau}].Members` }, filtres }));
+      this.memoriser();
+      this.router.navigate(['/view'], { queryParams: vq(`${GATEWAY}/csp/healthshare/pharma/_DeepSee.UI.Analyzer.zen?PIVOT=${res.pivot}.pivot&$NAMESPACE=PHARMA`, 'Analyzer · ' + titre) });
+    } catch (e) { this.erreurs.update(m => ({ ...m, [p.id]: String((e as Error)?.message ?? e) })); }
+  }
+  /** Panneaux dont la liste des API REST consommées est affichée. */
+  apiOuvertes = signal<Set<string>>(new Set());
+  basculerApi(p: Panneau) { this.apiOuvertes.update(s => { const n = new Set(s); n.has(p.id) ? n.delete(p.id) : n.add(p.id); return n; }); }
+  /** API REST DeepSee consommées par un panneau : requête d'affichage (rafraîchie toutes les 10 s), dimensions du drill-down et lignes sources à la demande. */
+  appels(p: Panneau): { methode: string; url: string; note: string; corps?: string }[] {
+    const base = '/api/deepsee/v3/PHARMA', r: { methode: string; url: string; note: string; corps?: string }[] = [];
+    const c = this.chemin(p), libre = this.axeLibre(p), dr = p.drill, f = this.fenetre();
+    const json = (o: unknown) => JSON.stringify(o, null, 2);
+    const fen = f && f.pid !== p.id;
+    if (dr && (c.length || libre)) {
+      const ax = libre ?? c[c.length - 1].axe;
+      r.push({ methode: 'POST', url: `${base}/Data/MDXExecute`, note: L('vue drill-down (toutes les 10 s)', 'drill-down view (every 10 s)'), corps: json({ MDX: `SELECT {${dr.mesures.map(m => `[Measures].[${m}]`).join(',')}} ON 0, NON EMPTY [${ax.dim}].[${ax.hier}].[${ax.niveau}].Members ON 1 FROM [${dr.cube}]${DeepSee.contexte(c)}` }) });
+    } else if (p.pivot) {
+      r.push({ methode: 'POST', url: `${base}/Data/PivotExecute`, note: L('pivot enregistré (toutes les 10 s)', 'saved pivot (every 10 s)'), corps: json({ PIVOT: `Pharma/Pivots/${p.pivot}.pivot`, FILTERS: [...(p.filtres ?? []), ...(fen ? [this.specFenetre(f!)] : [])] }) });
+    } else {
+      r.push({ methode: 'POST', url: `${base}/Data/MDXExecute`, note: L('requête MDX (toutes les 10 s)', 'MDX query (every 10 s)'), corps: json({ MDX: fen ? this.avecFenetre(p.mdx!) : p.mdx }) });
+    }
+    if (dr) r.push({ methode: 'GET', url: `${base}/Info/Filters/${dr.cube}`, note: L('dimensions proposées au drill-down', 'dimensions offered for drill-down') });
+    if (dr || p.ligneSource) {
+      const cube = dr?.cube ?? p.ligneSource!.cube;
+      r.push({ methode: 'POST', url: `${base}/Data/MDXDrillthrough`, note: L('lignes sources, à la demande (🔎 ou clic)', 'source rows, on demand (🔎 or click)'), corps: json({ MDX: `DRILLTHROUGH MAXROWS 10000 SELECT {[Measures].[${cube === 'PharmaStocks' ? 'Entrees' : 'CA'}]} ON 0 FROM [${cube}]${DeepSee.contexte([...(p.ligneSource?.contexte ?? []), ...c])}` }) });
+    }
+    return r;
+  }
   private recharger(p: Panneau) { this.donnees.update(m => { const { [p.id]: _, ...r } = m; return r; }); this.lancerPanneau(p); }
 
   /** Dimension choisie librement pour un panneau (bouton ⤵) : remplace l'axe affiché, dans le contexte déjà filtré. */
@@ -307,13 +359,13 @@ export class Pilotage implements OnInit, OnDestroy {
   }
   isNum(v: unknown) { return typeof v === 'number'; }
   sessionCol(cols: string[], j: number) { return /^session/i.test(cols[j] ?? ''); }
-  trace(s: string | number) { return `${GATEWAY}/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID=${s}&$NAMESPACE=PHARMA`; }
+  trace(s: string | number) { return `${GATEWAY}/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID=${s}&$NAMESPACE=PHARMA`; }
   private lancer(id: string, o: Observable<Grille>) {
     o.pipe(catchError(e => { this.erreurs.update(m => ({ ...m, [id]: String(e?.message ?? e) })); return of(null); }))
       .subscribe(g => { if (g) { this.donnees.update(m => ({ ...m, [id]: g })); this.erreurs.update(m => { const { [id]: _, ...r } = m; return r; }); } });
   }
 
-  analyzer(pivot: string) { return `${GATEWAY}/csp/pharma/_DeepSee.UI.Analyzer.zen?PIVOT=Pharma/Pivots/${pivot}.pivot&$NAMESPACE=PHARMA`; }
+  analyzer(pivot: string) { return `${GATEWAY}/csp/healthshare/pharma/_DeepSee.UI.Analyzer.zen?PIVOT=Pharma/Pivots/${pivot}.pivot&$NAMESPACE=PHARMA`; }
   nb(v: number | undefined) { return (v ?? 0).toLocaleString(LOCALE, { maximumFractionDigits: 2 }); }
   kpi(k: Kpi) { const v = this.donnees()[k.id]?.lignes[0]?.valeurs[k.col]; return v === undefined ? '…' : v.toLocaleString(LOCALE, { minimumFractionDigits: k.dec ?? 0, maximumFractionDigits: k.dec ?? 0 }) + (k.unite ?? ''); }
   indices(p: Panneau) { const g = this.donnees()[p.id]; return (this.chemin(p).length ? undefined : p.cols) ?? g?.colonnes.map((_, i) => i) ?? []; }

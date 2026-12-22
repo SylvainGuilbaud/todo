@@ -34,6 +34,8 @@ XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
   <Route Url="/validations/:id" Method="POST" Call="Decider"/>
   <Route Url="/supervision" Method="GET" Call="Supervision"/>
   <Route Url="/analytics/:requete" Method="GET" Call="Analytique"/>
+  <Route Url="/pivot-mdx" Method="POST" Call="PivotMdx"/>
+  <Route Url="/mdx-sql" Method="POST" Call="MdxSql"/>
   <Route Url="/simulation" Method="GET" Call="Simulation"/>
   <Route Url="/simulation" Method="POST" Call="PiloterSimulation"/>
   <Route Url="/openapi" Method="GET" Call="OpenAPI"/>
@@ -269,6 +271,121 @@ ClassMethod Suggestions(pId As %Integer) As %Status
 }
 
 /// POST /commandes {"pharmacie":ID,"canal":"Portail","lignes":[{"produit":ID,"quantite":N}]} : passe une commande en déclenchant le flux d'interopérabilité.
+/// Enregistre une question du portail comme pivot « Pharma/Questions/Q_<empreinte> » (structure Analyzer : lignes, colonnes, mesure, filtres) pour l'ouvrir dans l'Analyzer ; renvoie le chemin du pivot.
+/// Corps : {cube, titre, mesure:"[Measures].[X]", mesureTexte, lignes:{spec, tete?, ordre?}, colonnes:spec, filtres:[{spec,key,text}]} ; le pivot est un clone de Pharma/Pivots/S_Top_Produits (styles).
+ClassMethod PivotMdx() As %Status
+{
+	Set tBody=""
+	Try {
+		Set tBody={}.%FromJSON(%request.Content)
+	} Catch {
+		Set tBody=""
+	}
+	If tBody="" Quit ..Erreur(..#HTTP400BADREQUEST,"Corps JSON invalide")
+	Set tCube=tBody.cube
+	If '$LISTFIND($LISTBUILD("PharmaVentes","PharmaStocks"),tCube) Quit ..Erreur(..#HTTP400BADREQUEST,"Cube inconnu")
+	If $EXTRACT(tBody.mesure,1,12)'="[Measures].[" Quit ..Erreur(..#HTTP400BADREQUEST,"Mesure invalide")
+	Set tNom="Q_"_$ZCRC(tBody.%ToJSON(),7)
+	Set tFull="Pharma/Questions/"_tNom_".pivot"
+	// accès par l'API de la bibliothèque DeepSee (les utilisateurs du portail n'ont pas de droit SQL sur les tables DeepSee)
+	If ##class(%DeepSee.UserLibrary.Utils).%FolderItemExists(tFull) Do ##class(%DeepSee.UserLibrary.Utils).%DeleteFolderItem(tFull)
+	Set tBase=##class(%DeepSee.UserLibrary.Utils).%OpenFolderItem("Pharma/Pivots/S_Top_Produits.pivot",.tSC0)
+	If '$ISOBJECT(tBase) Quit ..Erreur(..#HTTP500INTERNALSERVERERROR,"Pivot modèle introuvable")
+	Set tPivot=tBase.%ConstructClone(1)
+	Set tPivot.name=tNom,tPivot.folderName="Pharma/Questions",tPivot.title=$EXTRACT(tBody.titre,1,200),tPivot.cubeName=$ZCONVERT(tCube,"U")
+	Set tPivot.shared=1,tPivot.mdx="",tPivot.userMDX="",tPivot.manualMode=0
+	Do tPivot.rowLevels.Clear(),tPivot.columnLevels.Clear(),tPivot.measures.Clear(),tPivot.filters.Clear()
+	If tBody.lignes'="" {
+		Set tL=##class(%DeepSee.Dashboard.PivotLevel).%New(),tL.spec=tBody.lignes.spec
+		If +tBody.lignes.tete { Set tL.headEnabled=1,tL.headCount=+tBody.lignes.tete }
+		If tBody.lignes.ordre'="" { Set tL.orderEnabled=1,tL.orderExpression=tBody.mesure,tL.orderDirection=tBody.lignes.ordre }
+		Do tPivot.rowLevels.Insert(tL)
+	}
+	If tBody.colonnes'="" {
+		Set tC=##class(%DeepSee.Dashboard.PivotLevel).%New(),tC.spec=tBody.colonnes
+		Do tPivot.columnLevels.Insert(tC)
+	}
+	If $ISOBJECT(tBody.mesures) {
+		// plusieurs mesures : [{spec,text}]
+		Set tIt=tBody.mesures.%GetIterator()
+		While tIt.%GetNext(.tK,.tMe) {
+			If $EXTRACT(tMe.spec,1,12)'="[Measures].[" Continue
+			Set tM=##class(%DeepSee.Dashboard.PivotLevel).%New(),tM.spec=tMe.spec,tM.text=tMe.text
+			Do tPivot.measures.Insert(tM)
+		}
+	} Else {
+		Set tM=##class(%DeepSee.Dashboard.PivotLevel).%New(),tM.spec=tBody.mesure,tM.text=tBody.mesureTexte
+		Do tPivot.measures.Insert(tM)
+	}
+	If $ISOBJECT(tBody.filtres) {
+		Set tIt=tBody.filtres.%GetIterator()
+		While tIt.%GetNext(.tK,.tF) {
+			Set tFi=##class(%DeepSee.Dashboard.PivotLevel).%New(),tFi.spec=tF.spec,tFi.key=tF.key,tFi.text=tF.text,tFi.value=tF.text
+			Do tPivot.filters.Insert(tFi)
+		}
+	}
+	Set tSC=tPivot.%Save()
+	If $$$ISERR(tSC) Quit ..Erreur(..#HTTP500INTERNALSERVERERROR,$SYSTEM.Status.GetErrorText(tSC))
+	Quit ..Reponse({"pivot":("Pharma/Questions/"_(tNom))})
+}
+
+/// Requêtes SQL exécutées par le moteur DeepSee pour une requête MDX (question du portail) : les caches (résultats MDX, requêtes SQL préparées de la table de faits) sont vidés
+/// pour ce cube, la requête est exécutée, puis les instructions SQL préparées pendant l'exécution sont relevées dans INFORMATION_SCHEMA.STATEMENTS (les paramètres restent des « ? »).
+/// Corps : {cube, mdx, drill?} (drill : DRILLTHROUGH du même contexte, pour le SQL des lignes sources). Réponse : {sql:[{type, texte}]}.
+ClassMethod MdxSql() As %Status
+{
+	Set tBody=""
+	Try {
+		Set tBody={}.%FromJSON(%request.Content)
+	} Catch {
+		Set tBody=""
+	}
+	If tBody="" Quit ..Erreur(..#HTTP400BADREQUEST,"Corps JSON invalide")
+	Set tCube=tBody.cube,tMdx=tBody.mdx
+	If '$LISTFIND($LISTBUILD("PharmaVentes","PharmaStocks"),tCube) Quit ..Erreur(..#HTTP400BADREQUEST,"Cube inconnu")
+	If $ZCONVERT($EXTRACT($ZSTRIP(tMdx,"<W"),1,6),"U")'="SELECT" Quit ..Erreur(..#HTTP400BADREQUEST,"Seules les requêtes SELECT sont acceptées")
+	Set tSchema="Pharma_Cube_"_$EXTRACT(tCube,6,*)
+	Do $SYSTEM.SQL.PurgeForTable(tSchema_".Fact")
+	Set tDebut=$ZDATETIME($NOW(),3,1,6)
+	Set tRS=##class(%DeepSee.ResultSet).%New()
+	Do tRS.%SwitchToLocalCache()   // cache de résultats propre à cette exécution : le moteur interroge réellement la table de faits
+	Set tSC=tRS.%PrepareMDX(tMdx)
+	If $$$ISOK(tSC) Set tSC=tRS.%Execute()
+	If $$$ISERR(tSC) Quit ..Erreur(..#HTTP400BADREQUEST,$SYSTEM.Status.GetErrorText(tSC))
+	Set tRes={"sql":[],"plan":[]}
+	// plan DeepSee : requêtes sur les dimensions (membres)
+	If $$$ISOK(tRS.%GetPlan(.tPlan)) {
+		For i=1:1:+$GET(tPlan) {
+			Set tN=$GET(tPlan(i))
+			If $LISTGET(tN,1)="dim" Do tRes.sql.%Push({"type":"Dimension","texte":($LISTGET(tN,2))})
+		}
+	}
+	// instructions préparées pendant l'exécution (requêtes sur la table de faits)
+	Hang 0.3
+	Set tSt=##class(%SQL.Statement).%New()
+	Set tSC=tSt.%Prepare("SELECT Timestamp, Statement FROM INFORMATION_SCHEMA.STATEMENTS WHERE Timestamp >= ? ORDER BY Timestamp")
+	If $$$ISOK(tSC) {
+		Set tR=tSt.%Execute(tDebut)
+		While tR.%Next() {
+			Set tTexte=tR.%GetData(2)
+			If $ZCONVERT(tTexte,"U")'[$ZCONVERT(tSchema,"U") Continue
+			If $ZCONVERT(tTexte,"U")["INFORMATION_SCHEMA" Continue
+			Set tTexte=$ZSTRIP($PIECE($PIECE(tTexte,"/*#OPTIONS",1),"DECLARE QRS CURSOR FOR ",2),"<>W")
+			If tTexte="" Continue
+			Set tType=$SELECT($FIND($ZCONVERT(tTexte,"U"),"FACT"):"Faits",1:"Dimension")
+			Do tRes.sql.%Push({"type":(tType),"texte":(tTexte)})
+		}
+	}
+	// SQL du détail : requête source du listing (DRILLTHROUGH) du même contexte
+	If $ZCONVERT($EXTRACT($ZSTRIP(tBody.drill,"<W"),1,12),"U")="DRILLTHROUGH" {
+		Set tD=##class(%DeepSee.ResultSet).%New()
+		Set tSC=tD.%PrepareMDX(tBody.drill)
+		If $$$ISOK(tSC) Set tSC=tD.%Execute()
+		If $$$ISOK(tSC) Do tRes.sql.%Push({"type":"Lignes sources","texte":(tD.%GetListingSQL())})
+	}
+	Quit ..Reponse(tRes)
+}
+
 ClassMethod PasserCommande() As %Status
 {
 	Set tBody=""
@@ -290,7 +407,7 @@ ClassMethod PasserCommande() As %Status
 	If tRes="" Quit ..Erreur(..#HTTP500INTERNALSERVERERROR,"Le flux n'a pas répondu")
 	Set tObj={}.%FromJSON(tRes)
 	If tObj.ok,tObj.enValidation {
-		Quit ..Reponse({"statut":"En validation","circuit":(tObj.circuit),"niveaux":(tObj.niveaux),"montantEstime":(tObj.montant),"motifs":(tObj.motifs),"session":(tObj.session),"traceUrl":("/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tObj.session),"suivi":("/pharma/api/validations")},"202 Accepted")
+		Quit ..Reponse({"statut":"En validation","circuit":(tObj.circuit),"niveaux":(tObj.niveaux),"montantEstime":(tObj.montant),"motifs":(tObj.motifs),"session":(tObj.session),"traceUrl":("/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tObj.session),"suivi":("/pharma/api/validations")},"202 Accepted")
 	}
 	If 'tObj.ok Quit ..Erreur("422 Unprocessable Entity",$SELECT(tObj.%IsDefined("erreur"):tObj.erreur,1:"Aucune ligne n'a pu être servie (ruptures)"))
 	Quit ..Reponse({"commande":(tObj.commande),"lignes":(tObj.lignes),"statut":"Reçue"},..#HTTP201CREATED)
@@ -355,7 +472,7 @@ ClassMethod TacheJSON(pRS As %SQL.StatementResult) As %DynamicObject [ Private ]
 	}
 	Try { Set tObj.commande={}.%FromJSON(pRS.%Get("Detail")) } Catch { Set tObj.commande={"texte":(pRS.%Get("Detail"))} }
 	Set tSession=pRS.%Get("Session")
-	If tSession'="" Set tObj.session=tSession,tObj.traceUrl="/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tSession
+	If tSession'="" Set tObj.session=tSession,tObj.traceUrl="/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tSession
 	Quit tObj
 }
 
@@ -574,7 +691,7 @@ ClassMethod DernieresCommandes() As %Status
 	Set tN=+$GET(%request.Data("limit",1),15) If (tN<1)||(tN>100) Set tN=15
 	Set tL=..Lignes("SELECT TOP "_tN_" c.ID AS id, c.DateHeure AS dateHeure, c.Pharmacie->Nom || ' (' || c.Pharmacie->Ville || ')' AS pharmacie, c.Canal AS canal, c.Statut AS statut, c.Session AS session, (SELECT SUM(l.MontantHT) FROM Pharma.LigneCommande l WHERE l.Commande = c.ID) AS montant FROM Pharma.Commande c ORDER BY c.ID DESC")
 	Set tIt=tL.%GetIterator()
-	While tIt.%GetNext(.tK,.tV) { If +tV.session { Do tV.%Set("traceUrl","/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tV.session_"&$NAMESPACE=PHARMA") } }
+	While tIt.%GetNext(.tK,.tV) { If +tV.session { Do tV.%Set("traceUrl","/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID="_tV.session_"&$NAMESPACE=PHARMA") } }
 	Quit ..Reponse(tL)
 }
 

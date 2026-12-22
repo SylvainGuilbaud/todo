@@ -1,3 +1,4 @@
+import { L } from './i18n';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, concat, map } from 'rxjs';
@@ -37,11 +38,11 @@ export class DeepSee {
   /** Dimensions du cube : tous les niveaux de ses hiérarchies, dans l'ordre de définition (API Info/Filters). */
   niveaux(cube: string): Observable<Niveau[]> {
     return this.http.get<{ Result: { Filters: { caption: string; value: string }[] } }>(`/api/deepsee/v3/${NS}/Info/Filters/${cube}`).pipe(map(r =>
-      r.Result.Filters.flatMap(f => { const m = /^\[([^\]]+)\]\.\[([^\]]+)\]\.\[([^\]]+)\]$/.exec(f.value); return m ? [{ caption: f.caption, dim: m[1], hier: m[2], niveau: m[3] }] : []; })));
+      r.Result.Filters.flatMap(f => { const m = /^\[([^\]]+)\]\.\[([^\]]+)\]\.\[([^\]]+)\]$/.exec(f.value); return m ? [{ caption: L(f.caption, f.caption), dim: m[1], hier: m[2], niveau: m[3] }] : []; })));
   }
 
   /** Membre MDX d'un niveau : « [Pharmacie].[H1].[Region].&[Occitanie] ». */
-  static membre(m: { dim: string; hier: string; niveau: string; cle: string }) { return `[${m.dim}].[${m.hier}].[${m.niveau}].&[${m.cle.replace(/]/g, ']]')}]`; }
+  static membre(m: { dim: string; hier: string; niveau: string; cle: string }) { return `[${m.dim}].[${m.hier}].[${m.niveau}].&[${String(m.cle).replace(/]/g, ']]')}]`; }
   /** Contexte (WHERE) : un membre par hiérarchie (le plus récent l'emporte), les autres dimensions se croisent. */
   static contexte(filtres: Membre[]) {
     const par = new Map<string, Membre>(); for (const f of filtres) par.set(`${f.dim}.${f.hier}`, f);
@@ -49,23 +50,23 @@ export class DeepSee {
   }
 
   /** Vue drill-down : les membres du niveau ``axe``, dans le contexte des membres déjà choisis. */
-  vue(cube: string, mesures: string[], axe: { dim: string; hier: string; niveau: string }, filtres: Membre[]): Observable<Grille> {
-    return this.mdx(`SELECT {${mesures.map(m => `[Measures].[${m}]`).join(',')}} ON 0, NON EMPTY [${axe.dim}].[${axe.hier}].[${axe.niveau}].Members ON 1 FROM [${cube}]${DeepSee.contexte(filtres)}`);
+  vue(cube: string, mesures: string[], axe: { dim: string; hier: string; niveau: string }, filtres: Membre[], extra = ''): Observable<Grille> {
+    return this.mdx(`SELECT {${mesures.map(m => `[Measures].[${m}]`).join(',')}} ON 0, NON EMPTY [${axe.dim}].[${axe.hier}].[${axe.niveau}].Members ON 1 FROM [${cube}]${DeepSee.contexte(filtres)}${extra}`);
   }
 
   /** DRILLTHROUGH : les lignes sources (listing du cube) du contexte, au plus ``max``. */
-  detail(cube: string, filtres: Membre[], max = 1000): Observable<Detail> {
+  detail(cube: string, filtres: Membre[], max = 10000, extra = ''): Observable<Detail> {
     // La sérialisation REST coûte ~2,4 ms/ligne (le SQL source est instantané) : première page vite, complément ensuite.
     const premier = 100;
-    if (max <= premier) return this.detailBrut(cube, filtres, max);
+    if (max <= premier) return this.detailBrut(cube, filtres, max, extra);
     return concat(
-      this.detailBrut(cube, filtres, premier).pipe(map(d => ({ ...d, partiel: d.lignes.length >= premier }))),
-      this.detailBrut(cube, filtres, max));
+      this.detailBrut(cube, filtres, premier, extra).pipe(map(d => ({ ...d, partiel: d.lignes.length >= premier }))),
+      this.detailBrut(cube, filtres, max, extra));
   }
 
-  private detailBrut(cube: string, filtres: Membre[], max: number): Observable<Detail> {
+  private detailBrut(cube: string, filtres: Membre[], max: number, extra = ''): Observable<Detail> {
     return this.http.post<{ Info: { Error?: string | { ErrorMessage: string } }; Result?: { children?: Record<string, string | number>[] } }>(
-      `${this.base}/MDXDrillthrough`, { MDX: `DRILLTHROUGH MAXROWS ${max} SELECT {[Measures].[${cube === 'PharmaStocks' ? 'Entrees' : 'CA'}]} ON 0 FROM [${cube}]${DeepSee.contexte(filtres)}` }).pipe(map(r => {
+      `${this.base}/MDXDrillthrough`, { MDX: `DRILLTHROUGH MAXROWS ${max} SELECT {[Measures].[${cube === 'PharmaStocks' ? 'Entrees' : 'CA'}]} ON 0 FROM [${cube}]${DeepSee.contexte(filtres)}${extra}` }).pipe(map(r => {
       const err = r.Info?.Error; if (err) throw new Error(typeof err === 'string' ? err : err.ErrorMessage);
       const rows = r.Result?.children ?? [], colonnes = rows.length ? Object.keys(rows[0]) : [];
       return { colonnes, lignes: rows.map(o => colonnes.map(c => o[c])) };

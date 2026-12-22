@@ -276,7 +276,7 @@ export class Dashboard implements OnInit, OnDestroy {
   aller(url: string) { this.router.navigateByUrl(url); }
   /** Visual Trace de la session d'une ligne du listing (colonne « Session trace » : listing du cube des ventes). */
   protected readonly vq = vq;
-  traceUrl(session: string | number) { return `${GATEWAY}/csp/pharma/EnsPortal.VisualTrace.zen?SESSIONID=${session}&$NAMESPACE=PHARMA`; }
+  traceUrl(session: string | number) { return `${GATEWAY}/csp/healthshare/pharma/EnsPortal.VisualTrace.zen?SESSIONID=${session}&$NAMESPACE=PHARMA`; }
   sessionCol(l: ListingSource) { return l.colonnes.findIndex(c => /^session/i.test(c)); }
   setCube(c: Cube) { this.cubeListing.set(c); this.load(); }
   fmt(v: number, d: number) { return v.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d }); }

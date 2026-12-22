@@ -35,6 +35,8 @@ if need PHARMA "$(classexists Pharma.API.REST)&&$(classexists Pharma.BPL.Validat
   os PHARMA <<'OS'
 set sc=$system.OBJ.Import("/src/Todo/Prod","ck/recursive") write "Todo.Prod : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 set sc=$system.OBJ.Import("/src/Pharma","ck/recursive") write "Pharma : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
+// le processus BPL génère ses classes (Context, Thread) à sa compilation : sur une instance neuve l'import peut les laisser non compilées (CLASS DOES NOT EXIST : Context)
+set sc=$system.OBJ.Compile("Pharma.BPL.*","ckf") write "Pharma.BPL : ",$select(sc:"OK",1:$system.Status.GetErrorText(sc)),!
 OS
 fi
 
