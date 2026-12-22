@@ -9,4 +9,5 @@ backups/
 notebooks/perf-results-*.json
 docs/docs-md
 docs/ai-digital-backbone
+docs/labo
 key/
