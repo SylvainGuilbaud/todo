@@ -104,6 +104,15 @@ services:
       - "127.0.0.1:4204:80"
     networks: [todo-net]
 
+  # Interface LABO (page de pilotage du SIL, statique) : http://localhost:4205 (comptes labo.*, mot de passe IRIS4Good/)
+  labo-ui:
+    build: ./labo-ui
+    container_name: todo-labo-ui
+    depends_on: [webgateway]
+    ports:
+      - "127.0.0.1:4205:80"
+    networks: [todo-net]
+
   # ---------------------------------------------------------------------------------------------------------------------------
   # Observabilité (voir monitoring/) : Prometheus (métriques IRIS) + Loki/Alloy (messages.log) + Grafana (tableaux de bord TODO)
   #   Grafana    http://localhost:43000   (admin / admin ; lecture anonyme activée)   dossier « TODO » : dashboards provisionnés

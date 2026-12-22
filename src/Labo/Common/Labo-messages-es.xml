@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MsgFile Language="es">
+<MsgDomain Domain="LABO">
+<Message Id="Sexe_M">Masculino</Message>
+<Message Id="Sexe_F">Femenino</Message>
+<Message Id="Sexe_O">Otro</Message>
+<Message Id="Sexe_U">Desconocido</Message>
+<Message Id="Sexe_A">Ambiguo</Message>
+<Message Id="Sexe_N">No aplicable</Message>
+</MsgDomain>
+</MsgFile>

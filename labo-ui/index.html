@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>LABO — pilotage du SIL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --mut:#6b7785; --acc:#0b7a75; --warn:#c0392b; --line:#dde3e8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--acc); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .sp { flex:1; }
+  header button { background:rgba(255,255,255,.18); color:#fff; border:0; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  main { padding:20px; max-width:1300px; margin:auto; }
+  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:0 0 10px; }
+  .kpis { display:flex; gap:14px; flex-wrap:wrap; }
+  .kpi { flex:1; min-width:90px; }
+  .kpi b { display:block; font-size:24px; }
+  .kpi span { color:var(--mut); font-size:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); font-size:13px; }
+  th { color:var(--mut); font-weight:500; }
+  .bar { height:8px; background:var(--acc); border-radius:4px; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; background:#e6efee; font-size:12px; }
+  .pill.URGENT,.pill.CRITIQUE { background:#fbe3e0; color:var(--warn); }
+  .ok { color:var(--acc); font-weight:600; } .ko { color:var(--warn); font-weight:600; }
+  #login { max-width:340px; margin:80px auto; }
+  #login input { width:100%; padding:8px; margin:4px 0 10px; border:1px solid var(--line); border-radius:6px; }
+  #login button { width:100%; padding:9px; background:var(--acc); color:#fff; border:0; border-radius:6px; cursor:pointer; }
+  .err { color:var(--warn); margin-top:8px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .row button { padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  a { color:var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>LABO — pilotage du SIL (biologie générale)</h1><span class="sp"></span>
+  <span id="who"></span><button id="out" hidden>Déconnexion</button>
+</header>
+<main>
+  <div id="login" class="card">
+    <h2>Connexion</h2>
+    <form id="f">
+      <label>Utilisateur<input id="u" value="labo.biologiste" autocomplete="username"></label>
+      <label>Mot de passe<input id="p" type="password" value="IRIS4Good/" autocomplete="current-password"></label>
+      <button>Se connecter</button>
+      <div class="err" id="e"></div>
+    </form>
+  </div>
+  <div id="app" hidden>
+    <div class="grid">
+      <div class="card"><h2>Production</h2><div class="kpis" id="prod"></div></div>
+      <div class="card"><h2>Simulation</h2><div id="sim"></div></div>
+      <div class="card"><h2>Demandes par statut</h2><div id="stat"></div></div>
+      <div class="card"><h2>Messages de la production (24 h)</h2><div id="msg"></div></div>
+      <div class="card"><h2>Validations biologiques en attente</h2><div id="val"></div></div>
+      <div class="card"><h2>Dernières demandes</h2><div id="dem"></div></div>
+    </div>
+    <p style="color:var(--mut)">Portail IRIS : <a href="/csp/sys/UtilHome.csp" target="_blank">Gestion</a> ·
+      API : <a href="http://localhost:4203" target="_blank">Swagger</a> · actualisation toutes les 5 s</p>
+  </div>
+</main>
+<script>
+const B = '/labo-sil/api'; let auth = sessionStorage.getItem('labo_auth'), timer;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, opt = {}) {
+  const r = await fetch(B + path, { ...opt, headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json' } });
+  if (r.status === 401) throw new Error('401');
+  if (!r.ok) throw new Error(r.status + ' ' + path);
+  return r.json();
+}
+const table = (cols, rows) => '<table><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>' +
+  rows.map(r => '<tr>' + cols.map(c => `<td>${c[1](r)}</td>`).join('') + '</tr>').join('') + '</table>';
+async function refresh() {
+  try {
+    const [s, d, v] = await Promise.all([api('/supervision'), api('/demandes?limit=10'), api('/validations')]);
+    const ok = s.etat === 'En cours';
+    $('prod').innerHTML = `<div class="kpi"><b class="${ok ? 'ok' : 'ko'}">${esc(s.etat)}</b><span>${esc(s.production)}</span></div>`;
+    const sim = s.simulation || {}, a = (sim.applications || {}).SIL || {};
+    $('sim').innerHTML = `<div class="kpis"><div class="kpi"><b class="${sim.actif ? 'ok' : 'ko'}">${sim.actif ? 'Active' : 'Arrêtée'}</b><span>1 message / ${esc(sim.intervalleMessageSecondes)} s</span></div>
+      <div class="kpi"><b>${esc(a.Demandes)}</b><span>demandes</span></div><div class="kpi"><b>${esc(a.Resultats)}</b><span>résultats</span></div>
+      <div class="kpi"><b>${esc(a.Validations)}</b><span>validations</span></div></div>
+      <div class="row" style="margin-top:10px"><button onclick="sim_(${!sim.actif})">${sim.actif ? 'Arrêter' : 'Démarrer'} la simulation</button></div>`;
+    const tot = Math.max(1, ...(s.demandes || []).map(x => x.n));
+    $('stat').innerHTML = table([['Statut', r => `<span class="pill">${esc(r.statut)}</span>`], ['N', r => r.n],
+      ['', r => `<div class="bar" style="width:${Math.round(100 * r.n / tot)}%"></div>`]], s.demandes || []);
+    $('msg').innerHTML = table([['Élément', r => esc(r.element)], ['N', r => r.n]], s.messages24h || []);
+    $('val').innerHTML = v.length ? table([['Résumé', r => esc(r.resume)], ['État', r => esc(r.etat)],
+      ['Trace', r => r.trace ? `<a href="${esc(r.trace)}" target="_blank">session ${esc(r.session)}</a>` : '']], v.filter(x => !x.terminee).slice(0, 10)) : 'Aucune';
+    $('dem').innerHTML = table([['N°', r => esc(r.numero)], ['Patient', r => esc(r.nomPatient)], ['Prescripteur', r => esc(r.prescripteur)],
+      ['Statut', r => `<span class="pill">${esc(r.statut)}</span>`], ['Priorité', r => `<span class="pill ${esc(r.priorite)}">${esc(r.priorite)}</span>`],
+      ['Date', r => esc(r.date)]], d);
+  } catch (e) { if (e.message === '401') return logout(); $('prod').innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
+}
+async function sim_(on) { await api('/simulation', { method: 'POST', body: JSON.stringify({ actif: on }) }); refresh(); }
+function show() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; $('who').textContent = atob(auth).split(':')[0]; refresh(); timer = setInterval(refresh, 5000); }
+function logout() { clearInterval(timer); sessionStorage.removeItem('labo_auth'); auth = null; location.reload(); }
+$('out').onclick = logout;
+$('f').onsubmit = async ev => {
+  ev.preventDefault(); auth = btoa($('u').value + ':' + $('p').value);
+  try { await api('/supervision'); sessionStorage.setItem('labo_auth', auth); show(); }
+  catch (e) { $('e').textContent = e.message === '401' ? 'Identifiants refusés' : e.message; }
+};
+if (auth) show();
+</script>
+</body>
+</html>

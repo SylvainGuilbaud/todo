@@ -1,0 +1,1178 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "API LABO · Biobanque",
+  "version": "1.0.0",
+  "description": "API de l'application (namespace LABOBANK) : consommée par son interface. Les écritures passent par ApiBS de la production de l'application ; lectures filtrées par rôle."
+ },
+ "servers": [
+  {
+   "url": "/labo-banque/api"
+  }
+ ],
+ "security": [
+  {
+   "basicAuth": []
+  }
+ ],
+ "tags": [
+  {
+   "name": "Référentiels"
+  },
+  {
+   "name": "SIL"
+  },
+  {
+   "name": "Validation biologique"
+  },
+  {
+   "name": "Microbiologie"
+  },
+  {
+   "name": "Anatomopathologie"
+  },
+  {
+   "name": "Génétique"
+  },
+  {
+   "name": "Biobanque"
+  },
+  {
+   "name": "Interopérabilité"
+  },
+  {
+   "name": "FHIR"
+  },
+  {
+   "name": "Simulation"
+  },
+  {
+   "name": "Analytique"
+  },
+  {
+   "name": "Documentation"
+  }
+ ],
+ "paths": {
+  "/biobanque/echantillons": {
+   "get": {
+    "tags": [
+     "Biobanque"
+    ],
+    "summary": "Échantillons biologiques conservés",
+    "responses": {
+     "200": {
+      "description": "Échantillons",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EchantillonBio"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "limite",
+      "in": "query",
+      "description": "Nombre maximal de lignes (défaut 50)",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "description": "Décalage",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Biobanque"
+    ],
+    "summary": "Entrée ou sortie d'un échantillon (consentement vérifié) : BanqueBS → BanqueBP → BanqueStoreBO",
+    "responses": {
+     "202": {
+      "description": "Accepté",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Accuse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MouvementBiobanque"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/referentiels/{type}": {
+   "get": {
+    "tags": [
+     "Référentiels"
+    ],
+    "summary": "Liste d'un référentiel (examens, medecins, etablissements, laboratoires, pays, regions, villes, marches)",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "type",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "examens",
+        "medecins",
+        "etablissements",
+        "laboratoires",
+        "marches",
+        "pays",
+        "regions",
+        "villes"
+       ]
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "description": "Recherche texte",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limite",
+      "in": "query",
+      "description": "Nombre maximal de lignes (défaut 50)",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "description": "Décalage",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/flux/messages": {
+   "post": {
+    "tags": [
+     "Interopérabilité"
+    ],
+    "summary": "Message HL7 v2 brut (ORM^O01, OML^O21, ORU^R01, ADT^A28) : HL7BS → routage vers le flux concerné",
+    "responses": {
+     "202": {
+      "description": "ACK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Accuse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "message": {
+          "type": "string",
+          "description": "Segments séparés par \\r"
+         }
+        },
+        "required": [
+         "message"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/flux/trace/{session}": {
+   "get": {
+    "tags": [
+     "Interopérabilité"
+    ],
+    "summary": "Trace d'une session (messages de bout en bout, équivalent du Visual Trace)",
+    "responses": {
+     "200": {
+      "description": "Messages de la session",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TraceMessage"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "session",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/flux/messages-recents": {
+   "get": {
+    "tags": [
+     "Interopérabilité"
+    ],
+    "summary": "Derniers messages de la production, par application",
+    "responses": {
+     "200": {
+      "description": "Messages",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/TraceMessage"
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "application",
+      "in": "query",
+      "description": "SIL, MICRO, ANAPATH, GENET, BANQUE",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "origine",
+      "in": "query",
+      "description": "SIMULATION ou API ou AUTOMATE",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limite",
+      "in": "query",
+      "description": "Nombre maximal de lignes (défaut 50)",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "debut",
+      "in": "query",
+      "description": "Décalage",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/simulation": {
+   "get": {
+    "tags": [
+     "Simulation"
+    ],
+    "summary": "Simulation de cette application",
+    "responses": {
+     "200": {
+      "description": "État",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Simulation"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Simulation"
+    ],
+    "summary": "Démarrer, arrêter, régler la charge",
+    "responses": {
+     "200": {
+      "description": "État",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Simulation"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulationCommande"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/supervision": {
+   "get": {
+    "tags": [
+     "Interopérabilité"
+    ],
+    "summary": "État de la production de l'application",
+    "responses": {
+     "200": {
+      "description": "Supervision"
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/openapi": {
+   "get": {
+    "tags": [
+     "Documentation"
+    ],
+    "summary": "Cette spécification",
+    "responses": {
+     "200": {
+      "description": "OpenAPI 3.0"
+     },
+     "400": {
+      "description": "Requête invalide",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Non authentifié"
+     },
+     "403": {
+      "description": "Rôle insuffisant"
+     },
+     "404": {
+      "description": "Introuvable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "basicAuth": {
+    "type": "http",
+    "scheme": "basic"
+   }
+  },
+  "schemas": {
+   "Erreur": {
+    "type": "object",
+    "properties": {
+     "erreur": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     }
+    }
+   },
+   "Accuse": {
+    "type": "object",
+    "properties": {
+     "statut": {
+      "type": "string",
+      "enum": [
+       "ACCEPTE",
+       "EN_VALIDATION",
+       "REJETE"
+      ]
+     },
+     "session": {
+      "type": "integer"
+     },
+     "id": {
+      "type": "string"
+     },
+     "application": {
+      "type": "string"
+     },
+     "trace": {
+      "type": "string"
+     }
+    }
+   },
+   "Adresse": {
+    "type": "object",
+    "properties": {
+     "ligne": {
+      "type": "string"
+     },
+     "complement": {
+      "type": "string"
+     },
+     "codePostal": {
+      "type": "string"
+     },
+     "ville": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "pays": {
+      "type": "string"
+     },
+     "marche": {
+      "type": "string"
+     },
+     "libelle": {
+      "type": "string"
+     }
+    }
+   },
+   "Patient": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "nom": {
+      "type": "string"
+     },
+     "prenom": {
+      "type": "string"
+     },
+     "dateNaissance": {
+      "type": "string",
+      "format": "date"
+     },
+     "sexe": {
+      "type": "string",
+      "enum": [
+       "M",
+       "F",
+       "O",
+       "U",
+       "A",
+       "N"
+      ]
+     },
+     "adresse": {
+      "$ref": "#/components/schemas/Adresse"
+     },
+     "nomVille": {
+      "type": "string"
+     }
+    }
+   },
+   "Demande": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "patient": {
+      "type": "string"
+     },
+     "prescripteur": {
+      "type": "string"
+     },
+     "laboratoire": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "statut": {
+      "type": "string"
+     },
+     "urgent": {
+      "type": "boolean"
+     },
+     "examens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "DemandeNouvelle": {
+    "type": "object",
+    "required": [
+     "patient",
+     "examens"
+    ],
+    "properties": {
+     "patient": {
+      "type": "string"
+     },
+     "prescripteur": {
+      "type": "string"
+     },
+     "laboratoire": {
+      "type": "string"
+     },
+     "urgent": {
+      "type": "boolean"
+     },
+     "examens": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Codes LOINC du catalogue Labo.Ref.Examen"
+     }
+    }
+   },
+   "Resultat": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "demande": {
+      "type": "string"
+     },
+     "examen": {
+      "type": "string"
+     },
+     "valeur": {
+      "type": "number"
+     },
+     "unite": {
+      "type": "string"
+     },
+     "normal": {
+      "type": "boolean"
+     },
+     "critique": {
+      "type": "boolean"
+     },
+     "date": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "statut": {
+      "type": "string"
+     }
+    }
+   },
+   "ResultatNouveau": {
+    "type": "object",
+    "required": [
+     "demande",
+     "examen",
+     "valeur"
+    ],
+    "properties": {
+     "demande": {
+      "type": "string"
+     },
+     "examen": {
+      "type": "string"
+     },
+     "valeur": {
+      "type": "number"
+     },
+     "unite": {
+      "type": "string"
+     },
+     "origine": {
+      "type": "string",
+      "enum": [
+       "AUTOMATE",
+       "SOUS_TRAITANT",
+       "MANUEL"
+      ]
+     },
+     "automate": {
+      "type": "string"
+     }
+    }
+   },
+   "Validation": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "resume": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "priorite": {
+      "type": "integer"
+     },
+     "terminee": {
+      "type": "boolean"
+     },
+     "decision": {
+      "type": "string"
+     },
+     "valideur": {
+      "type": "string"
+     },
+     "session": {
+      "type": "integer"
+     },
+     "creee": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "Decision": {
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "Valider",
+       "Refaire",
+       "Rejeter"
+      ]
+     },
+     "commentaire": {
+      "type": "string"
+     }
+    }
+   },
+   "Echantillon": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "demande": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "statut": {
+      "type": "string"
+     },
+     "recuLe": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "germes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "EchantillonNouveau": {
+    "type": "object",
+    "required": [
+     "demande",
+     "nature"
+    ],
+    "properties": {
+     "demande": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     }
+    }
+   },
+   "Dossier": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "patient": {
+      "type": "string"
+     },
+     "organe": {
+      "type": "string"
+     },
+     "statut": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "format": "date-time"
+     }
+    }
+   },
+   "DossierNouveau": {
+    "type": "object",
+    "required": [
+     "patient",
+     "organe"
+    ],
+    "properties": {
+     "patient": {
+      "type": "string"
+     },
+     "organe": {
+      "type": "string"
+     },
+     "blocs": {
+      "type": "integer"
+     }
+    }
+   },
+   "Analyse": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "patient": {
+      "type": "string"
+     },
+     "gene": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "statut": {
+      "type": "string"
+     }
+    }
+   },
+   "AnalyseNouvelle": {
+    "type": "object",
+    "required": [
+     "patient",
+     "gene"
+    ],
+    "properties": {
+     "patient": {
+      "type": "string"
+     },
+     "gene": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    }
+   },
+   "EchantillonBio": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "patient": {
+      "type": "string"
+     },
+     "nature": {
+      "type": "string"
+     },
+     "site": {
+      "type": "string"
+     },
+     "congelateur": {
+      "type": "string"
+     },
+     "statut": {
+      "type": "string"
+     }
+    }
+   },
+   "MouvementBiobanque": {
+    "type": "object",
+    "required": [
+     "patient",
+     "type"
+    ],
+    "properties": {
+     "patient": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "ENTREE",
+       "SORTIE"
+      ]
+     },
+     "nature": {
+      "type": "string"
+     },
+     "echantillon": {
+      "type": "string"
+     }
+    }
+   },
+   "TraceMessage": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "session": {
+      "type": "integer"
+     },
+     "source": {
+      "type": "string"
+     },
+     "cible": {
+      "type": "string"
+     },
+     "classe": {
+      "type": "string"
+     },
+     "statut": {
+      "type": "string"
+     },
+     "date": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "resume": {
+      "type": "string"
+     }
+    }
+   },
+   "Simulation": {
+    "type": "object",
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "charge": {
+      "type": "number"
+     },
+     "applications": {
+      "type": "object",
+      "properties": {
+       "sil": {
+        "type": "integer"
+       },
+       "micro": {
+        "type": "integer"
+       },
+       "anapath": {
+        "type": "integer"
+       },
+       "genet": {
+        "type": "integer"
+       },
+       "banque": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   },
+   "SimulationCommande": {
+    "type": "object",
+    "properties": {
+     "actif": {
+      "type": "boolean"
+     },
+     "charge": {
+      "type": "number"
+     }
+    }
+   }
+  }
+ }
+}
