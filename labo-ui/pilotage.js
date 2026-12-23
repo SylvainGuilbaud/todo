@@ -159,11 +159,28 @@ const Pilotage = (() => {
         '';
     } catch (e) { $('pc-' + i).innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   }
+  let QMDX = [];
   function majMdx(cube) {
     const b = $('pl-mdxbox'); if (!b) return;
-    b.innerHTML = [['Indicateurs', mdxKpi(cube, CUBES[cube].kpis)], ...CUBES[cube].panels.map((pn, i) => [pn.t, mdxPanneau(cube, pn, etat(cube, i).ax || pn.ax, [pn.m])])]
-      .map(([t, q]) => `<h3>${esc(t)}</h3><div class="mdx"><code>${esc(q)}</code></div>`).join('');
+    QMDX = [['Indicateurs', mdxKpi(cube, CUBES[cube].kpis)], ...CUBES[cube].panels.map((pn, i) => [pn.t, mdxPanneau(cube, pn, etat(cube, i).ax || pn.ax, [pn.m])])];
+    b.innerHTML = QMDX.map(([t, q], i) => `<h3>${esc(t)}</h3><div class="row"><div class="mdx" style="flex:1;min-width:0"><code>${esc(q)}</code></div><button class="primary" data-mx="${i}" title="Exécuter cette requête MDX et afficher la réponse">▶ Exécuter</button></div><div class="run" id="mxr-${i}"></div>`).join('');
   }
+  async function lancerMdx(btn) {
+    const i = +btn.dataset.mx, out = $('mxr-' + i), q = QMDX[i][1], t0 = performance.now();
+    out.innerHTML = '…'; btn.disabled = true;
+    try {
+      const r = await fetch(DS + '/Data/MDXExecute', { method: 'POST', headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ MDX: q }) });
+      const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch {}
+      const e = j && j.Info && j.Info.Error, ms = Math.round(performance.now() - t0);
+      let res = '';
+      if (j && !e && j.Result) { try { const l = lire(j); res = tableau(l.cols, l.rows, false, null); } catch {} }
+      out.innerHTML = `<p><span class="${r.ok && !e ? 'ok' : 'ko'}">HTTP ${r.status}${e ? ' — erreur' : ' — OK'}</span> — ${ms} ms` + (j && j.Info ? ` — ${j.Info.RowCount ?? '?'} ligne(s) × ${j.Info.ColCount ?? '?'} colonne(s)` : '') + '</p>' +
+        (e ? `<div class="msg-ko">${esc(typeof e === 'string' ? e : (e.ErrorMessage || JSON.stringify(e)))}</div>` : res) +
+        `<details><summary>Message de retour (JSON)</summary><pre class="rep" style="background:#f1f4f6;padding:8px;border-radius:6px;overflow:auto;max-height:45vh;font-size:12px">${esc(j ? JSON.stringify(j, null, 1).slice(0, 30000) : txt.slice(0, 30000))}</pre></details>`;
+    } catch (er) { out.innerHTML = `<div class="msg-ko">${esc(er.message)}</div>`; }
+    btn.disabled = false;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-mx]'); if (b) lancerMdx(b); });
   const tout = async cube => { filAriane(cube); majMdx(cube); await Promise.all([kpis(cube), ...CUBES[cube].panels.map((_, i) => panneau(cube, i))]); $('pl-maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR'); };
 
   // ---- drill-down : clic sur un membre = filtre global + descente d'un niveau dans le panneau ----
@@ -204,13 +221,28 @@ const Pilotage = (() => {
   }
 
   // ---- API DeepSee utilisées ----
-  const curl = l => `curl -u labo.direction:IRIS4Good/ -X ${l.methode} 'http://localhost:8480${l.url}'` + (l.corps ? ` \\\n  -H 'Content-Type: application/json' -d '${JSON.stringify(l.corps).replace(/'/g, "'\\''")}'` : '');
-  const apiHtml = ls => ls.length ? ls.map(l => `<div class="apic"><b>${l.methode}</b> <code>${esc(l.url)}</code>${l.ms != null ? ` <small>${l.ms} ms</small>` : ''}` +
-    (l.corps ? `<pre>${esc(JSON.stringify(l.corps, null, 1))}</pre>` : '') + `<details><summary>curl</summary><pre>${esc(curl(l))}</pre></details></div>`).join('') : '<p>Aucun appel enregistré.</p>';
+  const REG = [];
+  const apiHtml = ls => ls.length ? ls.map(l => { const n = REG.push(l) - 1; return `<div class="apic"><div class="row"><b>${l.methode}</b> <code>${esc(l.url)}</code>${l.ms != null ? ` <small>${l.ms} ms</small>` : ''}<span style="flex:1"></span><button class="primary" data-run="${n}" title="Exécuter cet appel avec le compte connecté et afficher la réponse">▶ Exécuter</button></div>` +
+    (l.corps ? `<pre>${esc(JSON.stringify(l.corps, null, 1))}</pre>` : '') + `<div class="run"></div></div>`; }).join('') : '<p>Aucun appel enregistré.</p>';
+  async function lancer(btn) {
+    const l = REG[+btn.dataset.run], out = btn.closest('.apic').querySelector('.run'), t0 = performance.now();
+    out.innerHTML = '…'; btn.disabled = true;
+    try {
+      const r = await fetch(l.url, { method: l.methode, headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json' }, body: l.corps ? JSON.stringify(l.corps) : undefined });
+      const txt = await r.text(); let aff = txt; try { aff = JSON.stringify(JSON.parse(txt), null, 1); } catch {}
+      out.innerHTML = `<p><span class="${r.ok ? 'ok' : 'ko'}">HTTP ${r.status}</span> — ${Math.round(performance.now() - t0)} ms — ${txt.length.toLocaleString('fr-FR')} caractères</p><pre class="rep">${esc(aff.length > 30000 ? aff.slice(0, 30000) + '\n… (tronqué)' : aff)}</pre>`;
+    } catch (e) { out.innerHTML = `<div class="msg-ko">${esc(e.message)}</div>`; }
+    btn.disabled = false;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-run]'); if (b) lancer(b); });
+  // l'API s'affiche dans un bloc au-dessus des widgets (pas en fenêtre)
+  function boite(titre, html) {
+    let b = $('pl-apibox'); if (!b) { b = document.createElement('div'); b.id = 'pl-apibox'; b.className = 'card'; $('pl-corps').prepend(b); }
+    b.innerHTML = `<div class="row"><h2 style="margin:0;flex:1">${esc(titre)}</h2><button class="sec" onclick="this.closest('#pl-apibox').remove()">✕ Fermer</button></div>` + html;
+    b.scrollIntoView({ block: 'nearest' });
+  }
   function afficherApi(k, titre) {
-    const ls = S.log[k] || [];
-    $('dlg-t').textContent = 'API DeepSee utilisées' + (titre ? ' — ' + titre : '');
-    $('dlg-b').innerHTML = `<p style="color:var(--mut)">Appels REST DeepSee <code>${DS}</code> réalisés par ce panneau (même compte que l’application).</p>` + apiHtml(ls); dlg.showModal();
+    boite('API DeepSee utilisées' + (titre ? ' — ' + titre : ''), `<p style="color:var(--mut)">Appels REST DeepSee <code>${DS}</code> réalisés par ce panneau (même compte que l’application).</p>` + apiHtml(S.log[k] || []));
   }
 
   // ---- éditeur MDX libre ----
@@ -281,11 +313,10 @@ const Pilotage = (() => {
     $('pl-corps').innerHTML = ossature(o); await tout(o);
   }
   function listeApis() {
-    $('dlg-t').textContent = 'API DeepSee utilisées par le pilotage';
     const L = [['GET', '/Info/Cubes', 'liste des cubes'], ['GET', '/Info/Filters/{cube}', 'dimensions et niveaux (menus de drill-down)'], ['GET', '/Info/Measures/{cube}', 'mesures (légendes, explorateur)'],
       ['POST', '/Data/MDXExecute', 'exécution d’une requête SELECT : KPI, panneaux, éditeur MDX'], ['POST', '/Data/MDXDrillthrough', 'DRILLTHROUGH : lignes de faits (listing « Détail » de chaque cube)']];
-    $('dlg-b').innerHTML = `<p>Base : <code>${DS}</code> — accès au compte connecté, relayé par nginx.</p><table><tr><th></th><th>Appel</th><th>Usage</th></tr>${L.map(l => `<tr><td><b>${l[0]}</b></td><td><code>${l[1]}</code></td><td>${esc(l[2])}</td></tr>`).join('')}</table>` +
-      `<p>Aussi : <a href="${vue(ANALYZER(S.cube), 'Analyzer')}" onclick="fermer()">Analyzer</a> et <a href="${vue(MODELE(S.cube), 'Modèle')}" onclick="fermer()">modèle du cube</a> (pages IRIS intégrées).</p>`; dlg.showModal();
+    boite('API DeepSee utilisées par le pilotage', `<p>Base : <code>${DS}</code> — accès au compte connecté, relayé par nginx.</p><table><tr><th></th><th>Appel</th><th>Usage</th></tr>${L.map(l => `<tr><td><b>${l[0]}</b></td><td><code>${l[1]}</code></td><td>${esc(l[2])}</td></tr>`).join('')}</table>` +
+      `<p>Aussi : <a href="${vue(ANALYZER(S.cube), 'Analyzer')}">Analyzer</a> et <a href="${vue(MODELE(S.cube), 'Modèle')}">modèle du cube</a> (pages IRIS intégrées).</p>`);
   }
 
   // ---- événements (délégation) ----
@@ -336,6 +367,7 @@ const Pilotage = (() => {
     #pl-mdxbox { display:none; margin:12px 0; } #p-pilotage.show-mdx #pl-mdxbox { display:block; } #pl-mdxbox h3 { font-size:12px; margin:8px 0 2px; } #pl-mdxbox .mdx { font-size:12px; margin:0; } #pl-mdxbox code { display:block; padding:6px 8px; white-space:pre-wrap; }
     .mdx { margin-top:8px; font-size:11px; color:var(--mut); word-break:break-all; } .mdx code, .apic code { background:#f1f4f6; padding:1px 4px; border-radius:4px; }
     .chip { background:#e6efee; border-radius:12px; padding:2px 10px; font-size:12px; } .chip a { margin-left:6px; text-decoration:none; color:var(--warn); }
+    .apic pre.rep { max-height:45vh; }
     .apic { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; } .apic pre, #mx-res pre { background:#f1f4f6; padding:8px; border-radius:6px; overflow:auto; font-size:12px; margin:6px 0 0; }
     #mx { width:100%; font:13px/1.4 ui-monospace,Menlo,monospace; padding:8px; border:1px solid var(--line); border-radius:6px; }
   `;
