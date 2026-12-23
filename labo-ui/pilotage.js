@@ -49,7 +49,7 @@ const Pilotage = (() => {
       ['Résistances par germe', 'SELECT {[Measures].[Nb],[Measures].[Resistants]} ON 0, NON EMPTY [Germe].[H1].[Germe].Members ON 1 FROM [LaboMicrobiologie]'] ],
   };
 
-  const S = { cube: 'LaboDemandes', onglet: 'LaboDemandes', ctx: {}, pan: {}, meta: {}, log: {}, prêt: false };
+  const S = { mdx: localStorage.getItem('labo_pl_mdx') === '1', cube: 'LaboDemandes', onglet: 'LaboDemandes', ctx: {}, pan: {}, meta: {}, log: {}, prêt: false };
   const sec = () => $('p-pilotage');
   const fmt = v => v == null || v === '' || isNaN(v) ? '—' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
   const PAL = ['#0b7a75', '#e8a33a', '#3b82f6', '#c0392b', '#8b5cf6', '#2e9e78', '#d97706', '#64748b', '#ec4899', '#14b8a6'];
@@ -124,7 +124,7 @@ const Pilotage = (() => {
   const etat = (cube, i) => S.pan[cle(cube, i)] = S.pan[cle(cube, i)] || {};
   function ossature(cube) {
     const C = CUBES[cube];
-    return `<div class="card" id="pl-ctx"></div><div class="kpis card" id="pl-kpi" style="margin:12px 0"></div><div class="pgrid">` +
+    return `<div class="card" id="pl-ctx"></div><div class="card" id="pl-mdxbox"></div><div class="kpis card" id="pl-kpi" style="margin:12px 0"></div><div class="pgrid">` +
       C.panels.map((pn, i) => `<div class="card pn" id="pn-${i}"><div class="ph"><h2>${esc(pn.t)}</h2><div class="pb" id="pb-${i}"></div></div><div id="pc-${i}" class="pcont">…</div></div>`).join('') + '</div>';
   }
   function filAriane(cube) {
@@ -150,16 +150,21 @@ const Pilotage = (() => {
   }
   async function panneau(cube, i) {
     const pn = CUBES[cube].panels[i], st = etat(cube, i), ax = st.ax || pn.ax, type = st.type || pn.type, m = [pn.m], M = (await meta(cube)).mesures;
-    barrePanneau(cube, i);
+    barrePanneau(cube, i); majMdx(cube);
     S.log[cle(cube, i)] = [];
     try {
       const j = await mdxExec(cle(cube, i), mdxPanneau(cube, pn, ax, m)), r = lire(j);
       st.res = r; st.mdx = j.Info.MDXText;
       $('pc-' + i).innerHTML = (r.rows.length ? (type === 'table' ? tableau(r.cols.map(c => M[pn.m] || c), r.rows, true, cube) : dessin(type, r.rows, 0, true)) : '<span style="color:var(--mut)">Aucune donnée pour ce contexte</span>') +
-        `<div class="mdx"><code>${esc(st.mdx || '')}</code></div>`;
+        '';
     } catch (e) { $('pc-' + i).innerHTML = `<span class="err">${esc(e.message)}</span>`; }
   }
-  const tout = async cube => { filAriane(cube); await Promise.all([kpis(cube), ...CUBES[cube].panels.map((_, i) => panneau(cube, i))]); $('pl-maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR'); };
+  function majMdx(cube) {
+    const b = $('pl-mdxbox'); if (!b) return;
+    b.innerHTML = [['Indicateurs', mdxKpi(cube, CUBES[cube].kpis)], ...CUBES[cube].panels.map((pn, i) => [pn.t, mdxPanneau(cube, pn, etat(cube, i).ax || pn.ax, [pn.m])])]
+      .map(([t, q]) => `<h3>${esc(t)}</h3><div class="mdx"><code>${esc(q)}</code></div>`).join('');
+  }
+  const tout = async cube => { filAriane(cube); majMdx(cube); await Promise.all([kpis(cube), ...CUBES[cube].panels.map((_, i) => panneau(cube, i))]); $('pl-maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR'); };
 
   // ---- drill-down : clic sur un membre = filtre global + descente d'un niveau dans le panneau ----
   async function descendre(cube, i, ligne) {
@@ -261,8 +266,10 @@ const Pilotage = (() => {
       `<button class="tab ${S.onglet === 'mdx' ? 'on' : ''}" data-tab="mdx">✏️ Requête MDX</button>`;
     sec().innerHTML = `<h1>Pilotage analytique <small style="font-weight:400;color:var(--mut)">— requêtes MDX sur les cubes DeepSee (espace LABO)</small></h1>
       <div class="tabs">${onglets}<span style="flex:1"></span><small id="pl-maj" style="color:var(--mut)"></small>
+        <label class="sec" style="cursor:pointer" title="Afficher les requêtes MDX au-dessus des panneaux"><input type="checkbox" id="pl-mdx" ${S.mdx ? 'checked' : ''}> MDX</label>
         <button class="sec" data-pl="maj" title="Relancer les requêtes (les cubes ne se mettent pas à jour tout seuls)">↻ Actualiser</button>
         <a class="sec" id="pl-an" href="#" title="Analyzer, intégré à l’application">↗ Analyzer</a><button class="sec" data-pl="apis" title="Liste des API DeepSee">API DeepSee</button></div><div id="pl-corps"></div>`;
+    sec().classList.toggle('show-mdx', S.mdx);
     S.prêt = true; ouvrir(S.onglet);
   }
   async function ouvrir(o) {
@@ -305,6 +312,7 @@ const Pilotage = (() => {
     if (lg) return descendre(S.cube, i, +lg.dataset.ligne);
   });
   document.addEventListener('change', e => {
+    if (e.target.id === 'pl-mdx') { S.mdx = e.target.checked; localStorage.setItem('labo_pl_mdx', S.mdx ? '1' : '0'); sec().classList.toggle('show-mdx', S.mdx); return; }
     const a = e.target.closest('[data-pl="axe"]'); if (!a || !sec().contains(a)) return;
     const i = +a.dataset.i; etat(S.cube, i).ax = a.value; panneau(S.cube, i);
   });
@@ -325,6 +333,7 @@ const Pilotage = (() => {
     .pie { display:flex; gap:16px; align-items:center; flex-wrap:wrap; } .disque { width:130px; height:130px; border-radius:50%; flex:none; -webkit-mask:radial-gradient(circle 38px,transparent 97%,#000 100%); mask:radial-gradient(circle 38px,transparent 97%,#000 100%); }
     .leg { flex:1; min-width:140px; font-size:13px; } .leg > div { padding:2px 4px; border-radius:4px; } .leg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
     svg.ln { width:100%; height:auto; } svg.ln circle { cursor:pointer; }
+    #pl-mdxbox { display:none; margin:12px 0; } #p-pilotage.show-mdx #pl-mdxbox { display:block; } #pl-mdxbox h3 { font-size:12px; margin:8px 0 2px; } #pl-mdxbox .mdx { font-size:12px; margin:0; } #pl-mdxbox code { display:block; padding:6px 8px; white-space:pre-wrap; }
     .mdx { margin-top:8px; font-size:11px; color:var(--mut); word-break:break-all; } .mdx code, .apic code { background:#f1f4f6; padding:1px 4px; border-radius:4px; }
     .chip { background:#e6efee; border-radius:12px; padding:2px 10px; font-size:12px; } .chip a { margin-left:6px; text-decoration:none; color:var(--warn); }
     .apic { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; } .apic pre, #mx-res pre { background:#f1f4f6; padding:8px; border-radius:6px; overflow:auto; font-size:12px; margin:6px 0 0; }
