@@ -40,16 +40,20 @@ ClassMethod Configurer(pCharge As %Numeric = 1)
 
 /// Garde-fou commun : 1 (et réserve le créneau) si la simulation est active et si le délai depuis le dernier message est écoulé.
 /// pType "workflow" : au plus un message de validation humaine par quart d'heure (il compte aussi comme message).
-ClassMethod Autoriser(pType As %String = "message") As %Boolean
+/// pApp (SIL, MICRO...) : équité entre applications. Un service qui a obtenu un créneau repasse exactement un intervalle plus tard, au moment où le garde-fou se rouvre :
+/// sans cette règle il le gagnerait toujours. Une application ne reprend donc pas le créneau suivant celui qu'elle vient d'obtenir tant qu'une autre n'a pas eu sa chance (un intervalle de grâce).
+ClassMethod Autoriser(pType As %String = "message", pApp As %String = "") As %Boolean
 {
 	If '..Actif() Quit 0
 	Set tNow=$PIECE($ZTIMESTAMP,",",1)*86400+$PIECE($ZTIMESTAMP,",",2)
 	Lock +^Labo.Sim("Garde"):5
 	If '$TEST Quit 0
 	Set tOk=0
-	If (tNow-$GET(^Labo.Sim("Dernier","message"),0))>=..#INTERVALLEMESSAGE {
+	Set tEcart=tNow-$GET(^Labo.Sim("Dernier","message"),0)
+	If (tEcart>=..#INTERVALLEMESSAGE)&&((pApp="")||(pApp'=$GET(^Labo.Sim("Dernier","app")))||(tEcart>=(2*..#INTERVALLEMESSAGE))) {
 		If (pType'="workflow")||((tNow-$GET(^Labo.Sim("Dernier","workflow"),0))>=..#INTERVALLEWORKFLOW) {
 			Set ^Labo.Sim("Dernier","message")=tNow
+			If pApp'="" Set ^Labo.Sim("Dernier","app")=pApp
 			If pType="workflow" Set ^Labo.Sim("Dernier","workflow")=tNow
 			Set tOk=1
 		}

@@ -5,7 +5,7 @@ Class Labo.BI.Genetique Extends %DeepSee.CubeDefinition [ DependsOn = Labo.Genet
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboGenetique" displayName="Labo - Variants génétiques" description="Variants détectés lors des analyses de génétique : un fait = un variant. Gène, classe de pathogénicité (1 bénin à 5 pathogène), zygotie, indication clinique, technique. Axes : date, gène, classe, indication, technique, zygotie." sourceClass="Labo.Genet.Variant">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboGenetique" displayName="Labo - Variants génétiques" description="Variants détectés lors des analyses de génétique : un fait = un variant. Gène, classe de pathogénicité (1 bénin à 5 pathogène), zygotie, indication clinique, technique. Axes : date, gène, classe, indication, technique, zygotie." sourceClass="Labo.Genet.Variant">
   <dimension name="Date" displayName="Date" description="Jour de prélèvement de l'analyse." sourceExpression="%source.Analyse.JourPrelevement" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
     <hierarchy name="H1">
       <level name="Annee" displayName="Année" description="Année civile." timeFunction="Year"/>
@@ -40,6 +40,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   </dimension>
   <measure name="Nb" displayName="Nombre de variants" description="Nombre de variants détectés." sourceExpression="1" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Pathogenes" displayName="Variants pathogènes" description="Variants de classe 4 ou 5 (probablement pathogènes ou pathogènes)." sourceExpression="$SELECT(%source.Classe&gt;3:1,1:0)" aggregate="SUM" type="integer" formatString="#,##0"/>
+  <listing name="Detail" displayName="Détail" fieldList="%ID AS &quot;N° variant&quot;,Gene AS &quot;Gène&quot;,Chromosome AS &quot;Chromosome&quot;,Position AS &quot;Position&quot;,HGVS AS &quot;HGVS&quot;,Classe AS &quot;Classe&quot;,Zygotie AS &quot;Zygotie&quot;"/>
 </cube>
 }
 

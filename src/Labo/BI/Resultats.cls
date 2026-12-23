@@ -5,7 +5,7 @@ Class Labo.BI.Resultats Extends %DeepSee.CubeDefinition [ DependsOn = Labo.SIL.R
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboResultats" displayName="Labo - Résultats d'analyses" description="Résultats d'examens de biologie médicale : un fait = un résultat d'examen d'une demande (nombre de résultats, valeur moyenne, résultats anormaux et critiques). Axes : date, examen et discipline, automate, laboratoire exécutant, établissement prescripteur, origine, priorité, interprétation, validation, patient." sourceClass="Labo.SIL.Resultat">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboResultats" displayName="Labo - Résultats d'analyses" description="Résultats d'examens de biologie médicale : un fait = un résultat d'examen d'une demande (nombre de résultats, valeur moyenne, résultats anormaux et critiques). Axes : date, examen et discipline, automate, laboratoire exécutant, établissement prescripteur, origine, priorité, interprétation, validation, patient." sourceClass="Labo.SIL.Resultat">
   <dimension name="Date" displayName="Date du résultat" description="Jour de réalisation du résultat (activité du laboratoire par jour, mois, année)." sourceProperty="JourResultat" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
     <hierarchy name="H1">
       <level name="Annee" displayName="Année" description="Année civile." timeFunction="Year"/>
@@ -82,6 +82,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Valeur" displayName="Valeur moyenne" description="Valeur moyenne mesurée (à lire par examen : les unités diffèrent)." sourceProperty="Valeur" aggregate="AVG" type="number" formatString="#,##0.00"/>
   <measure name="Anormaux" displayName="Résultats anormaux" description="Nombre de résultats hors des valeurs usuelles (bas, haut ou critiques)." sourceExpression='$SELECT(%source.Interpretation="N":0,1:1)' aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Critiques" displayName="Résultats critiques" description="Nombre de résultats critiques (critique bas ou critique haut) qui déclenchent un appel du prescripteur." sourceExpression='$SELECT((%source.Interpretation="CB")||(%source.Interpretation="CH"):1,1:0)' aggregate="SUM" type="integer" formatString="#,##0"/>
+  <listing name="Detail" displayName="Détail" fieldList="%ID AS &quot;N° résultat&quot;,Demande->Numero AS &quot;Demande&quot;,Examen->Libelle AS &quot;Examen&quot;,Valeur AS &quot;Valeur&quot;,Interpretation AS &quot;Interprétation&quot;,DateResultat AS &quot;Date&quot;,Valide AS &quot;Validé&quot;,Automate->Code AS &quot;Automate&quot;"/>
 </cube>
 }
 

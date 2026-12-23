@@ -5,7 +5,7 @@ Class Labo.BI.Anatomopathologie Extends %DeepSee.CubeDefinition [ DependsOn = La
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboAnapath" displayName="Labo - Anatomie et cytologie pathologiques" description="Lames d'anatomie et cytologie pathologiques : un fait = une lame. Coloration, numérisation (pathologie numérique), taille d'image, organe, type d'examen, conclusion du dossier. Axes : date de coloration, coloration, organe, type d'examen, conclusion, numérisation." sourceClass="Labo.Anapath.Lame">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboAnapath" displayName="Labo - Anatomie et cytologie pathologiques" description="Lames d'anatomie et cytologie pathologiques : un fait = une lame. Coloration, numérisation (pathologie numérique), taille d'image, organe, type d'examen, conclusion du dossier. Axes : date de coloration, coloration, organe, type d'examen, conclusion, numérisation." sourceClass="Labo.Anapath.Lame">
   <dimension name="Date" displayName="Date de coloration" description="Jour de coloration de la lame (conversion par jour, mois, année)." sourceExpression="$ZDATEH($EXTRACT(%source.DateColoration,1,10),3)" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
     <hierarchy name="H1">
       <level name="Annee" displayName="Année" description="Année civile." timeFunction="Year"/>
@@ -47,6 +47,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Nb" displayName="Nombre de lames" description="Nombre de lames préparées." sourceExpression="1" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Numerisees" displayName="Lames numérisées" description="Nombre de lames numérisées (images consultables à l'écran)." sourceExpression="$SELECT(%source.Numerisee:1,1:0)" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="TailleMo" displayName="Taille d'image moyenne (Mo)" description="Taille moyenne des images numériques en mégaoctets." sourceProperty="TailleMo" aggregate="AVG" type="integer" formatString="#,##0"/>
+  <listing name="Detail" displayName="Détail" fieldList="Code AS &quot;Lame&quot;,Coloration AS &quot;Coloration&quot;,Numerisee AS &quot;Numérisée&quot;,ResolutionMicrons AS &quot;Résolution (µm)&quot;,TailleMo AS &quot;Taille (Mo)&quot;,DateColoration AS &quot;Coloration (date)&quot;"/>
 </cube>
 }
 

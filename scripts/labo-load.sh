@@ -1,10 +1,12 @@
 #!/bin/sh
 # Charge dans IRIS les composants pyprod d'une production LABO (depuis l'hôte ; dans le container, scripts/bootstrap-labo-flux.sh fait la même chose).
 # Usage : scripts/labo-load.sh sil          (production LaboSilFlux.LaboSilProduction dans LABOSIL)
+#         scripts/labo-load.sh micro        (production LaboMicroFlux.LaboMicroProduction dans LABOMICRO)
 set -eu
 APP="${1:-sil}"
 case "$APP" in
   sil) NS=LABOSIL; HOTES=LaboSilFlux.py; PROD=LaboSilProduction.py; PKG=LaboSilFlux ;;
+  micro) NS=LABOMICRO; HOTES=LaboMicroFlux.py; PROD=LaboMicroProduction.py; PKG=LaboMicroFlux ;;
   *) echo "application inconnue : $APP"; exit 1 ;;
 esac
 for SCRIPT in $HOTES $PROD; do

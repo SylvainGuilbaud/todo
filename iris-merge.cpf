@@ -126,6 +126,7 @@ ModifyApplication:Name=/csp/healthshare/labo,DeepSeeEnabled=1
 # Chaque application a son rôle (écriture sur ses données, lecture de son code) ; tous les rôles applicatifs lisent les référentiels communs.
 # LaboReferentiel est le seul rôle (hors LaboAdmin) à écrire dans LABO_REF_DATA ; LaboAnalytics lit toutes les applications et écrit seulement dans LABO_DATA (cubes, cache DeepSee).
 CreateApplication:Name=/labo-sil/api,NameSpace=LABOSIL,DispatchClass=LaboSil.API.REST,AutheEnabled=32,Enabled=1,CookiePath=/labo-sil/,Description=API REST de l'application SIL (biologie generale) : consommee par son interface
+CreateApplication:Name=/labo-micro/api,NameSpace=LABOMICRO,DispatchClass=LaboMicro.API.REST,AutheEnabled=32,Enabled=1,CookiePath=/labo-micro/,Description=API REST de l'application microbiologie : consommee par son interface
 CreateRole:Name=LaboLectureRef,Description=Lecture des referentiels communs LABO (patients, medecins, etablissements, laboratoires, examens),Resources="%DB_LABO_REF_DATA:R,%DB_LABO_COMMON_CODE:R"
 CreateRole:Name=LaboReferentiel,Description=Gestion des referentiels communs LABO (ecriture patients, medecins\, etablissements\, catalogue d'examens),Resources="%DB_LABO_REF_DATA:RW,%DB_LABO_COMMON_CODE:R",GrantedRoles=LaboLectureRef
 CreateRole:Name=LaboSIL,Description=Application biologie générale : ecriture sur les donnees de LABOSIL et lecture du code ; lecture des referentiels,Resources="%DB_LABOSIL_DATA:RW,%DB_LABOSIL_CODE:R,%Service_EmbeddedPython:U,%Ens_MessageContent:U",GrantedRoles=LaboLectureRef

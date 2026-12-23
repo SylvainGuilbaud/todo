@@ -167,10 +167,10 @@ class DemandeBS(BusinessService):
         try:
             d = hl7.lire_orm(input["hl7"])
             source = input.get("source") or d["emetteur"]
-            msg = DemandeMsg(patient=d["patient"], prescripteur=d["prescripteur"], origine=d["origine"], priorite=d["priorite"], examens=d["examens"],
-                             source=source, origine_flux="SIMULATION", hl7=input["hl7"].replace("\r", "\n"),
-                             description=f"Demande {d['priorite']} de {source} : patient {d['patient']}, {len(d['examens'])} examen(s) ({d['origine']})")
-            status, _ = flow.sync_call(self, self.target_config_names.split(",")[0].strip(), msg)
+            # le message circule tel quel (EnsLib.HL7.Message, type 2.5:ORM_O01) : segments lisibles dans la Visual Trace
+            msg = flow.message_hl7(input["hl7"], "2.5:ORM_O01")
+            status, _ = flow.sync_call(self, self.target_config_names.split(",")[0].strip(), msg,
+                                       description=f"Demande {d['priorite']} de {source} : patient {d['patient']}, {len(d['examens'])} examen(s) ({d['origine']})")
             return status
         except Exception as e:
             IRISLog.Error(f"DemandeBS.OnProcessInput : {e}")
@@ -193,13 +193,25 @@ class DemandeBP(BusinessProcess):
 
 class DemandeStoreBO(BusinessOperation):
     """Crée la demande dans Labo.SIL.Demande (Labo.SIL.Service:CreerDemande)."""
-    MessageMap = {"LaboSilFlux.DemandeMsg": "store"}
+    MessageMap = {"LaboSilFlux.DemandeMsg": "store", "EnsLib.HL7.Message": "store_hl7"}
+
+    def store_hl7(self, request):
+        """Prescription reçue en HL7 v2 (ORM^O01) : lue segment par segment (PID, PV1, OBR) puis enregistrée comme une demande."""
+        try:
+            d = hl7.lire_orm(flow.texte_hl7(request))
+            return self._creer(d["patient"], d["prescripteur"], d["origine"], d["priorite"], d["examens"], d["emetteur"], "HL7")
+        except Exception as e:
+            IRISLog.Error(f"DemandeStoreBO.store_hl7 : {e}")
+            return Status.ERROR(f"DemandeStoreBO.store_hl7 : {e}"), demande_result(ok=0, erreur=str(e))
 
     def store(self, request):
+        return self._creer(request.patient, request.prescripteur, request.origine, request.priorite, request.examens or [], request.source, request.origine_flux)
+
+    def _creer(self, patient, prescripteur, origine, priorite, examens, source, origine_flux):
         try:
             r = flow.service("CreerDemande", json.dumps({
-                "patient": request.patient, "prescripteur": request.prescripteur, "origine": request.origine, "priorite": request.priorite,
-                "examens": request.examens or [], "session": int(self.iris_host_object._SessionId or 0), "source": request.source, "origineFlux": request.origine_flux}))
+                "patient": patient, "prescripteur": prescripteur, "origine": origine, "priorite": priorite,
+                "examens": examens, "session": int(self.iris_host_object._SessionId or 0), "source": source, "origineFlux": origine_flux}))
             if not r.get("ok"):
                 IRISLog.Warning(f"Demande rejetée : {r.get('erreur')}")
                 return Status.ERROR(f"Demande rejetée : {r.get('erreur')}"), demande_result(ok=0, demande=0, examens=0, erreur=r.get("erreur"))
@@ -452,9 +464,8 @@ class ApiBS(BusinessService):
                                                     "session": str(self.iris_host_object._SessionId), "ack": hl7.ack(texte, bool(res and res.ok))})
                 else:
                     r = hl7.lire_orm(texte)
-                    msg = DemandeMsg(patient=r["patient"], prescripteur=r["prescripteur"], origine=r["origine"], priorite=r["priorite"], examens=r["examens"], source=r["emetteur"],
-                                     origine_flux="HL7", hl7=texte.replace("\r", "\n"), description=f"Demande HL7 de {r['emetteur']} : patient {r['patient']}, {len(r['examens'])} examen(s)")
-                    status, res = flow.sync_call(self, cibles[0], msg)
+                    msg = flow.message_hl7(texte, "2.5:ORM_O01")
+                    status, res = flow.sync_call(self, cibles[0], msg, description=f"Demande HL7 de {r['emetteur']} : patient {r['patient']}, {len(r['examens'])} examen(s)")
                     flow.resultat_api(correlation, {"ok": bool(res and res.ok), "demande": res.demande if res else 0, "numero": res.numero if res else "", "erreur": res.erreur if res else "Échec du flux",
                                                     "session": str(self.iris_host_object._SessionId), "ack": hl7.ack(texte, bool(res and res.ok))})
             else:

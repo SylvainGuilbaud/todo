@@ -5,7 +5,7 @@ Class Labo.BI.Echantillons Extends %DeepSee.CubeDefinition [ DependsOn = Labo.SI
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboEchantillons" displayName="Labo - Échantillons et pré-analytique" description="Échantillons (tubes) prélevés : un fait = un tube. Non-conformités (hémolyse, coagulation, volume, identification, transport) et délai d'acheminement. Axes : date de prélèvement, type de tube, motif de non-conformité, établissement prescripteur." sourceClass="Labo.SIL.Echantillon">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboEchantillons" displayName="Labo - Échantillons et pré-analytique" description="Échantillons (tubes) prélevés : un fait = un tube. Non-conformités (hémolyse, coagulation, volume, identification, transport) et délai d'acheminement. Axes : date de prélèvement, type de tube, motif de non-conformité, établissement prescripteur." sourceClass="Labo.SIL.Echantillon">
   <dimension name="Tube" displayName="Type de tube" description="Type de tube de prélèvement : EDTA, héparine, sec, fluorure, citrate, urine." type="data" hasAll="true" allCaption="Tous les tubes">
     <hierarchy name="H1">
       <level name="Tube" displayName="Tube" description="Type de tube." sourceExpression="%source.Tube"/>
@@ -36,6 +36,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Nb" displayName="Nombre d'échantillons" description="Nombre de tubes reçus." sourceExpression="1" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Acheminement" displayName="Délai d'acheminement moyen (min)" description="Délai moyen entre le prélèvement et la réception au laboratoire." sourceProperty="DelaiAcheminementMin" aggregate="AVG" type="integer" formatString="#,##0"/>
   <measure name="NonConformes" displayName="Échantillons non conformes" description="Nombre de tubes non conformes à re-prélever." sourceExpression="$SELECT(%source.Conforme:0,1:1)" aggregate="SUM" type="integer" formatString="#,##0"/>
+  <listing name="Detail" displayName="Détail" fieldList="Barcode AS &quot;Code-barres&quot;,Demande->Numero AS &quot;Demande&quot;,Tube AS &quot;Tube&quot;,DatePrelevement AS &quot;Prélèvement&quot;,DateReception AS &quot;Réception&quot;,Conforme AS &quot;Conforme&quot;,MotifNonConformite AS &quot;Motif&quot;,DelaiAcheminementMin AS &quot;Acheminement (min)&quot;"/>
 </cube>
 }
 

@@ -2,104 +2,425 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>LABO — pilotage du SIL</title>
+<title>LABO — pilotage</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --mut:#6b7785; --acc:#0b7a75; --warn:#c0392b; --line:#dde3e8; }
+  :root { --bg:#f4f6f8; --card:#fff; --ink:#1d2733; --mut:#6b7785; --acc:#0b7a75; --warn:#c0392b; --line:#dde3e8; --side:#0b3b3a; }
   * { box-sizing:border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--acc); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:16px; }
-  header h1 { font-size:18px; margin:0; font-weight:600; }
-  header .sp { flex:1; }
-  header button { background:rgba(255,255,255,.18); color:#fff; border:0; padding:6px 12px; border-radius:6px; cursor:pointer; }
-  main { padding:20px; max-width:1300px; margin:auto; }
-  .grid { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  #shell { display:flex; min-height:100vh; }
+  aside { width:250px; flex:none; background:linear-gradient(180deg,#0b3b3a,#0b6b66); color:#d6ecea; display:flex; flex-direction:column; padding:1.1rem .8rem; position:sticky; top:0; height:100vh; overflow-y:auto; }
+  .logo { display:flex; gap:.7rem; align-items:center; padding:0 .4rem 1rem; } .logo span { font-size:1.8rem; } .logo b { color:#fff; letter-spacing:.08em; display:block; } .logo small { opacity:.7; }
+  nav h3 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:#8fc9c4; margin:1rem .5rem .3rem; font-weight:600; }
+  nav a { color:#d6ecea; text-decoration:none; padding:.45rem .7rem; border-radius:9px; display:flex; gap:.6rem; align-items:center; font-weight:500; }
+  nav a i { font-style:normal; width:1.3rem; text-align:center; } nav a:hover { background:#ffffff14; }
+  nav a.on { background:#ffffff26; color:#fff; font-weight:700; box-shadow:inset 3px 0 0 #3ad0b6; }
+  nav a .badge { margin-left:auto; background:#e8a33a; color:#1d2733; border-radius:10px; padding:0 7px; font-size:11px; font-weight:700; }
+  nav a .ext { margin-left:auto; opacity:.5; font-size:11px; }
+  .sim { margin-top:1.2rem; background:#ffffff14; border-radius:12px; padding:.7rem; display:grid; gap:.35rem; } .sim small { opacity:.8; line-height:1.3; }
+  .sim .row { display:flex; justify-content:space-between; align-items:center; color:#fff; }
+  .sw { width:46px; height:26px; border-radius:20px; background:#6b7a90; padding:3px; position:relative; border:0; cursor:pointer; transition:.2s; }
+  .sw span { display:block; width:20px; height:20px; border-radius:50%; background:#fff; transition:.2s; } .sw.on { background:#3ad0b6; } .sw.on span { transform:translateX(20px); }
+  .foot { margin-top:auto; padding-top:1rem; display:grid; gap:.5rem; font-size:13px; }
+  .foot button { background:#ffffff26; color:#fff; border:0; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  main { flex:1; min-width:0; padding:1.4rem 1.8rem; }
+  main h1 { font-size:20px; margin:0 0 1rem; }
+  .page { display:none; } .page.on { display:block; }
+  .masonry { column-width:380px; column-gap:16px; }
+  .masonry .card { break-inside:avoid; margin-bottom:16px; display:inline-block; width:100%; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-width:0; overflow-x:auto; }
   .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:0 0 10px; }
   .kpis { display:flex; gap:14px; flex-wrap:wrap; }
-  .kpi { flex:1; min-width:90px; }
-  .kpi b { display:block; font-size:24px; }
-  .kpi span { color:var(--mut); font-size:12px; }
+  .kpi { flex:1; min-width:90px; } .kpi b { display:block; font-size:24px; } .kpi span { color:var(--mut); font-size:12px; }
   table { width:100%; border-collapse:collapse; }
-  th,td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); font-size:13px; }
+  th,td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); font-size:13px; vertical-align:top; }
   th { color:var(--mut); font-weight:500; }
   .bar { height:8px; background:var(--acc); border-radius:4px; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:10px; background:#e6efee; font-size:12px; }
-  .pill.URGENT,.pill.CRITIQUE { background:#fbe3e0; color:var(--warn); }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; background:#e6efee; font-size:12px; white-space:nowrap; }
+  .pill.URGENT,.pill.CRITIQUE,.pill.ALERTE,.pill.EPIDEMIE,.pill.EPC,.pill.SARM,.pill.ERV { background:#fbe3e0; color:var(--warn); }
   .ok { color:var(--acc); font-weight:600; } .ko { color:var(--warn); font-weight:600; }
   #login { max-width:340px; margin:80px auto; }
   #login input { width:100%; padding:8px; margin:4px 0 10px; border:1px solid var(--line); border-radius:6px; }
   #login button { width:100%; padding:9px; background:var(--acc); color:#fff; border:0; border-radius:6px; cursor:pointer; }
   .err { color:var(--warn); margin-top:8px; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .row button { padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  td button { padding:2px 8px; margin-right:4px; border:1px solid var(--line); background:#fff; border-radius:5px; cursor:pointer; font-size:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .row button { padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
   a { color:var(--acc); }
+  .vbar { display:flex; align-items:center; gap:1rem; } .vbar h2 { margin:.2rem 0 .6rem; font-size:1.1rem; }
+  .vbar button { padding:5px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  .tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; } .tools .sp { flex:1; }
+  .tools select,.tools input[type=text],.tools input:not([type]) { padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button.primary { background:var(--acc); color:#fff; border:0; border-radius:6px; padding:7px 14px; cursor:pointer; font-weight:600; }
+  button.sec { background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 12px; cursor:pointer; }
+  td.act { white-space:nowrap; } td.act button { padding:2px 7px; }
+  dialog { border:0; border-radius:12px; padding:0; width:min(760px,94vw); box-shadow:0 10px 40px #0005; } dialog::backdrop { background:#0007; }
+  .dh { display:flex; justify-content:space-between; align-items:center; padding:12px 18px; border-bottom:1px solid var(--line); } .dh h2 { margin:0; font-size:16px; text-transform:none; letter-spacing:0; color:var(--ink); }
+  .dh button { border:0; background:none; font-size:18px; cursor:pointer; }
+  #dlg-b { padding:14px 18px 18px; max-height:72vh; overflow:auto; } #dlg-b h3 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:14px 0 6px; }
+  .fm label { display:block; margin:8px 0 2px; font-weight:600; font-size:13px; } .fm input,.fm select { width:100%; padding:7px; border:1px solid var(--line); border-radius:6px; }
+  .chk { max-height:190px; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:6px 10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:2px 10px; }
+  .chk label { font-weight:400; margin:0; display:flex; gap:6px; align-items:center; } .chk input { width:auto; }
+  .msg-ok { background:#e6f4ef; border:1px solid #b5dccd; border-radius:8px; padding:8px 12px; margin-top:10px; } .msg-ko { background:#fbe3e0; border:1px solid #f0b8b1; border-radius:8px; padding:8px 12px; margin-top:10px; }
+  tr.dec-Valider > td { background:#e6f4ef; } tr.dec-Refaire > td { background:#fff1cf; } tr.dec-Rejeter > td { background:#fbe3e0; }
+  tr.dec-Valider > td:first-child { box-shadow:inset 4px 0 0 #2e9e78; } tr.dec-Refaire > td:first-child { box-shadow:inset 4px 0 0 #e0a21b; } tr.dec-Rejeter > td:first-child { box-shadow:inset 4px 0 0 #c0392b; }
+  tr.sub > td { font-size:13px; padding:4px 10px 10px 26px; color:#34414f; } tr.sub .row { margin-top:6px; gap:8px; } tr.sub .row button { padding:3px 9px; }
+  tr.sep > th { background:#f4f6f8; padding:8px 6px 4px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+  tr.sel > td { background:#dbeafe !important; box-shadow:inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb; }
+  tr.sel > td:first-child { box-shadow:inset 6px 0 0 #2563eb, inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb; }
+  tr[data-k] { cursor:pointer; }
+  iframe { width:100%; height:calc(100vh - 7rem); min-height:32rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
 </style>
 </head>
 <body>
-<header>
-  <h1>LABO — pilotage du SIL (biologie générale)</h1><span class="sp"></span>
-  <span id="who"></span><button id="out" hidden>Déconnexion</button>
-</header>
-<main>
-  <div id="login" class="card">
-    <h2>Connexion</h2>
-    <form id="f">
-      <label>Utilisateur<input id="u" value="labo.biologiste" autocomplete="username"></label>
-      <label>Mot de passe<input id="p" type="password" value="IRIS4Good/" autocomplete="current-password"></label>
-      <button>Se connecter</button>
-      <div class="err" id="e"></div>
-    </form>
-  </div>
-  <div id="app" hidden>
-    <div class="grid">
-      <div class="card"><h2>Production</h2><div class="kpis" id="prod"></div></div>
-      <div class="card"><h2>Simulation</h2><div id="sim"></div></div>
-      <div class="card"><h2>Demandes par statut</h2><div id="stat"></div></div>
-      <div class="card"><h2>Messages de la production (24 h)</h2><div id="msg"></div></div>
-      <div class="card"><h2>Validations biologiques en attente</h2><div id="val"></div></div>
-      <div class="card"><h2>Dernières demandes</h2><div id="dem"></div></div>
+<div id="login" class="card">
+  <h2>Connexion</h2>
+  <form id="f">
+    <label>Utilisateur<input id="u" value="labo.biologiste" autocomplete="username"></label>
+    <label>Mot de passe<input id="p" type="password" value="IRIS4Good/" autocomplete="current-password"></label>
+    <button>Se connecter</button>
+    <div class="err" id="e"></div>
+  </form>
+</div>
+
+<div id="shell" hidden>
+  <aside>
+    <div class="logo"><span>🧪</span><div><b>LABO</b><small>InterSystems IRIS</small></div></div>
+    <nav id="nav"></nav>
+    <div class="sim">
+      <div class="row"><b>Simulateur</b><button class="sw" id="sw" title="Activer / arrêter tous les messages simulés"><span></span></button></div>
+      <small id="simtxt"></small>
     </div>
-    <p style="color:var(--mut)">Portail IRIS : <a href="/csp/sys/UtilHome.csp" target="_blank">Gestion</a> ·
-      API : <a href="http://localhost:4203" target="_blank">Swagger</a> · actualisation toutes les 5 s</p>
-  </div>
-</main>
+    <div class="foot"><span id="who"></span><button id="out">Déconnexion</button></div>
+  </aside>
+  <main>
+    <section class="page" id="p-dashboard">
+      <h1>Tableau de bord</h1>
+      <div class="masonry">
+        <div class="card"><h2>Production SIL</h2><div class="kpis" id="prod"></div></div>
+        <div class="card"><h2>Simulation</h2><div id="sim"></div></div>
+        <div class="card"><h2>Demandes par statut</h2><div id="stat"></div></div>
+        <div class="card"><h2>Messages de la production SIL (24 h)</h2><div id="msg"></div></div>
+        <div class="card"><h2>Microbiologie — production et cultures par état</h2><div id="mprod"></div><div id="mcult"></div></div>
+      </div>
+    </section>
+    <section class="page" id="p-pilotage"></section>
+    <section class="page" id="p-sil-demandes"><h1>SIL — demandes</h1>
+      <div class="tools">
+        <select id="f-statut" title="Statut"><option value="">Tous les statuts</option><option>PRESCRITE</option><option>PRELEVEE</option><option>RECUE</option><option>EN_ANALYSE</option><option>VALIDEE</option><option>RENDUE</option><option>ANNULEE</option></select>
+        <label><input type="checkbox" id="f-urg"> Urgentes</label>
+        <input id="f-q" placeholder="Patient (IPP, ex. P00002580)" size="26">
+        <button class="sec" onclick="refresh()">Filtrer</button><span class="sp"></span>
+        <button class="primary" onclick="nouvelleDemande()">➕ Nouvelle demande</button>
+      </div>
+      <div class="card"><div id="dem"></div></div></section>
+    <section class="page" id="p-sil-validations"><h1>SIL — validations biologiques en attente</h1><div class="card"><div id="val"></div></div></section>
+    <section class="page" id="p-micro-cultures"><h1>Microbiologie — dernières cultures</h1><div class="card"><div id="mlist"></div></div></section>
+    <section class="page" id="p-micro-alertes"><h1>Microbiologie — alertes épidémiologiques</h1><div class="card"><div id="malt"></div></div></section>
+    <section class="page" id="p-micro-validations"><h1>Microbiologie — alertes de résistance à confirmer</h1><div class="card"><div id="mval"></div></div></section>
+    <dialog id="dlg"><div class="dh"><h2 id="dlg-t"></h2><button onclick="fermer()" title="Fermer">✕</button></div><div id="dlg-b"></div></dialog>
+    <section class="page" id="p-view">
+      <div class="vbar"><button id="vb" onclick="retour()">← Retour</button><h2 id="vt"></h2><a id="vl" target="_blank" style="color:var(--mut)">↗ Nouvelle fenêtre</a></div>
+      <iframe id="vf" title="Page IRIS"></iframe>
+    </section>
+  </main>
+</div>
+
 <script>
-const B = '/labo-sil/api'; let auth = sessionStorage.getItem('labo_auth'), timer;
+const BASES = { sil: '/labo-sil/api', micro: '/labo-micro/api' };
+const SWAGGER = 'http://localhost:4203';
+let auth = sessionStorage.getItem('labo_auth'), timer, badges = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function api(path, opt = {}) {
-  const r = await fetch(B + path, { ...opt, headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json' } });
+
+// ---- menus : pages de l'application (id) et pages du portail IRIS affichées dans l'application (u, via #/view) ----
+const P = (ns, page) => `/csp/healthshare/${ns.toLowerCase()}/${page}?$NAMESPACE=${ns}`;
+const MENU = [
+  { titre: 'Pilotage' },
+  { id: 'dashboard', ico: '📊', lib: 'Tableau de bord' },
+  { id: 'pilotage', ico: '🧭', lib: 'Pilotage analytique' },
+  { titre: 'Biologie générale (SIL)' },
+  { id: 'sil-demandes', ico: '🧾', lib: 'Demandes' },
+  { id: 'sil-validations', ico: '✅', lib: 'Validations biologiques', badge: 'sil' },
+  { titre: 'Microbiologie' },
+  { id: 'micro-cultures', ico: '🦠', lib: 'Cultures' },
+  { id: 'micro-alertes', ico: '🚨', lib: 'Alertes épidémiologiques' },
+  { id: 'micro-validations', ico: '✅', lib: 'Alertes à confirmer', badge: 'micro' },
+  { titre: 'Portail IRIS' },
+  { u: P('LABOSIL', 'EnsPortal.ProductionConfig.zen'), ico: '⚙️', lib: 'Production SIL' },
+  { u: P('LABOMICRO', 'EnsPortal.ProductionConfig.zen'), ico: '⚙️', lib: 'Production microbiologie' },
+  { u: P('LABOSIL', 'EnsPortal.MessageViewer.zen'), ico: '✉️', lib: 'Messages SIL' },
+  { u: P('LABOMICRO', 'EnsPortal.MessageViewer.zen'), ico: '✉️', lib: 'Messages microbiologie' },
+  { u: '/csp/sys/UtilHome.csp', ico: '🛠️', lib: 'Gestion IRIS' },
+  { titre: 'API' },
+  { u: SWAGGER, ico: '📘', lib: 'Swagger UI' },
+];
+const vue = (u, t) => `#/view?u=${encodeURIComponent(u)}&t=${encodeURIComponent(t)}`;
+const permise = u => (u.startsWith('/') && !u.startsWith('//')) || u === SWAGGER;   // même site (relayé vers IRIS par nginx) ou Swagger UI
+function menu() {
+  $('nav').innerHTML = MENU.map(m => m.titre ? `<h3>${esc(m.titre)}</h3>` :
+    `<a href="${m.id ? '#/' + m.id : vue(m.u, m.lib)}" data-k="${esc(m.id || m.u)}"><i>${m.ico}</i>${esc(m.lib)}${m.badge ? `<span class="badge" id="b-${m.badge}" hidden></span>` : ''}</a>`).join('');
+}
+function route() {
+  if (!auth) return;
+  const h = (location.hash || '#/dashboard').slice(2), [id, qs] = h.split('?'), q = new URLSearchParams(qs || '');
+  const page = id === 'view' ? 'view' : ($('p-' + id) ? id : 'dashboard');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + page));
+  if (page === 'pilotage' && typeof Pilotage !== 'undefined') Pilotage.afficher();
+  let cle = page;
+  if (page === 'view') {
+    const u = q.get('u') || '';
+    if (permise(u)) { cle = u; if ($('vf').dataset.u !== u) { $('vf').src = u; $('vf').dataset.u = u; } $('vt').textContent = q.get('t') || 'Page IRIS'; $('vl').href = u; }
+    else { $('vt').textContent = 'Adresse non autorisée'; $('vf').removeAttribute('src'); $('vf').dataset.u = ''; }
+  } else { $('vf').dataset.u = ''; $('vf').removeAttribute('src'); }   // l'iframe est libérée hors de la vue
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.k === cle));
+  if (page === 'view') { const c = pile().at(-1); $('vb').textContent = c ? '← Retour : ' + titreDe(c.hash) : '← Retour'; }
+  else if (aRestaurer) { const c = aRestaurer; aRestaurer = null; restaurer(c); }
+  else ecrirePile([]);   // arrivée par le menu : l'ancien contexte d'appel n'a plus de sens
+}
+window.addEventListener('hashchange', route);
+
+// ---- API ----
+async function api(path, opt = {}, app = 'sil') {
+  const r = await fetch(BASES[app] + path, { ...opt, headers: { Authorization: 'Basic ' + auth, 'Content-Type': 'application/json' } });
   if (r.status === 401) throw new Error('401');
-  if (!r.ok) throw new Error(r.status + ' ' + path);
+  if (!r.ok) { let m = r.status + ' ' + path; try { m = (await r.json()).erreur || m; } catch {} throw new Error(m); }
   return r.json();
 }
-const table = (cols, rows) => '<table><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>' +
-  rows.map(r => '<tr>' + cols.map(c => `<td>${c[1](r)}</td>`).join('') + '</tr>').join('') + '</table>';
+const table = (cols, rows, key) => '<table><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>' +
+  rows.map(r => `<tr${key ? ` data-k="${esc(key(r))}"` : ''}>` + cols.map(c => `<td>${c[1](r)}</td>`).join('') + '</tr>').join('') + '</table>';
+const lien = (r, texte) => r.trace ? `<a href="${vue(r.trace, 'Visual Trace · session ' + r.session)}" title="Ouvrir la trace de la session ${esc(r.session)}">${esc(texte)}</a>` : esc(texte);
+const boutons = (app, r) => (r.actions || []).map(a => `<button onclick="decider('${app}',${r.id},'${a}')">${a}</button>`).join('');
+const badge = (k, n) => { const b = $('b-' + k); if (b) { b.textContent = n; b.hidden = !n; } };
+
 async function refresh() {
+  refreshMicro();
   try {
-    const [s, d, v] = await Promise.all([api('/supervision'), api('/demandes?limit=10'), api('/validations')]);
+    const [s, d, v, vt] = await Promise.all([api('/supervision'), api(demFiltre()), api('/validations'), api('/validations?terminee=true&limite=15')]);
     const ok = s.etat === 'En cours';
     $('prod').innerHTML = `<div class="kpi"><b class="${ok ? 'ok' : 'ko'}">${esc(s.etat)}</b><span>${esc(s.production)}</span></div>`;
     const sim = s.simulation || {}, a = (sim.applications || {}).SIL || {};
     $('sim').innerHTML = `<div class="kpis"><div class="kpi"><b class="${sim.actif ? 'ok' : 'ko'}">${sim.actif ? 'Active' : 'Arrêtée'}</b><span>1 message / ${esc(sim.intervalleMessageSecondes)} s</span></div>
       <div class="kpi"><b>${esc(a.Demandes)}</b><span>demandes</span></div><div class="kpi"><b>${esc(a.Resultats)}</b><span>résultats</span></div>
-      <div class="kpi"><b>${esc(a.Validations)}</b><span>validations</span></div></div>
-      <div class="row" style="margin-top:10px"><button onclick="sim_(${!sim.actif})">${sim.actif ? 'Arrêter' : 'Démarrer'} la simulation</button></div>`;
+      <div class="kpi"><b>${esc(a.Validations)}</b><span>validations</span></div></div>`;
+    $('sw').classList.toggle('on', !!sim.actif);
+    $('simtxt').textContent = sim.actif ? 'Actif : 1 message / 5 s au plus' : 'Arrêté : aucun message généré';
+    sim_.on = !!sim.actif;
     const tot = Math.max(1, ...(s.demandes || []).map(x => x.n));
     $('stat').innerHTML = table([['Statut', r => `<span class="pill">${esc(r.statut)}</span>`], ['N', r => r.n],
       ['', r => `<div class="bar" style="width:${Math.round(100 * r.n / tot)}%"></div>`]], s.demandes || []);
-    $('msg').innerHTML = table([['Élément', r => esc(r.element)], ['N', r => r.n]], s.messages24h || []);
-    $('val').innerHTML = v.length ? table([['Résumé', r => esc(r.resume)], ['État', r => esc(r.etat)],
-      ['Trace', r => r.trace ? `<a href="${esc(r.trace)}" target="_blank">session ${esc(r.session)}</a>` : '']], v.filter(x => !x.terminee).slice(0, 10)) : 'Aucune';
-    $('dem').innerHTML = table([['N°', r => esc(r.numero)], ['Patient', r => esc(r.nomPatient)], ['Prescripteur', r => esc(r.prescripteur)],
+    $('msg').innerHTML = table([['Élément', r => `<a href="${vue(P('LABOSIL', 'EnsPortal.MessageViewer.zen') + '&SOURCEORTARGET=' + encodeURIComponent(r.element), 'Messages · ' + r.element)}">${esc(r.element)}</a>`], ['N', r => r.n]], s.messages24h || []);
+    const att = v.filter(x => !x.terminee);
+    badge('sil', att.length);
+    $('val').innerHTML = validations('sil', att.slice(0, 20), vt);
+    $('dem').innerHTML = d.length ? table([['N°', r => esc(r.numero)], ['Patient', r => esc(r.nomPatient)], ['Prescripteur', r => esc(r.prescripteur)],
       ['Statut', r => `<span class="pill">${esc(r.statut)}</span>`], ['Priorité', r => `<span class="pill ${esc(r.priorite)}">${esc(r.priorite)}</span>`],
-      ['Date', r => esc(r.date)]], d);
+      ['Date', r => `<span style="white-space:nowrap">${esc(r.date)}</span>`],
+      ['Actions', r => `<span class="act"><button onclick="detail(${r.id})" title="Détail, résultats, échantillons">🔍 Détail</button><button onclick="ouvrirTrace(${r.id})" title="Visual Trace de la demande">🧭 Trace</button><button onclick="resultat(${r.id})" title="Saisir un résultat">✍️ Résultat</button></span>`]], d, r => 'dem:' + r.numero) : 'Aucune demande pour ce filtre';
+    appliquerSel();
   } catch (e) { if (e.message === '401') return logout(); $('prod').innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
 }
-async function sim_(on) { await api('/simulation', { method: 'POST', body: JSON.stringify({ actif: on }) }); refresh(); }
-function show() { $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; $('who').textContent = atob(auth).split(':')[0]; refresh(); timer = setInterval(refresh, 5000); }
-function logout() { clearInterval(timer); sessionStorage.removeItem('labo_auth'); auth = null; location.reload(); }
+async function refreshMicro() {
+  try {
+    const [s, c, a, v, vt] = await Promise.all([api('/supervision', {}, 'micro'), api('/cultures?limite=15', {}, 'micro'), api('/alertes?limite=15', {}, 'micro'), api('/validations', {}, 'micro'), api('/validations?terminee=true&limite=15', {}, 'micro')]);
+    const ok = s.etat === 'En cours', m = ((s.simulation || {}).applications || {}).MICRO || {};
+    $('mprod').innerHTML = `<div class="kpis"><div class="kpi"><b class="${ok ? 'ok' : 'ko'}">${esc(s.etat)}</b><span>${esc(s.production)}</span></div>
+      <div class="kpi"><b>${esc(m.Cultures || 0)}</b><span>cultures</span></div><div class="kpi"><b>${esc(m.Identifications || 0)}</b><span>identifications</span></div>
+      <div class="kpi"><b>${esc(m.Antibiogrammes || 0)}</b><span>antibiogrammes</span></div><div class="kpi"><b>${esc(s.alertesAValider)}</b><span>alertes à valider</span></div></div>`;
+    const tot = Math.max(1, ...(s.cultures || []).map(x => x.n));
+    $('mcult').innerHTML = table([['État', r => `<span class="pill">${esc(r.statut)}</span>`], ['N', r => r.n], ['', r => `<div class="bar" style="width:${Math.round(100 * r.n / tot)}%"></div>`]], s.cultures || []);
+    const att = v.filter(x => !x.terminee);
+    badge('micro', att.length);
+    $('mval').innerHTML = validations('micro', att, vt);
+    $('mlist').innerHTML = table([['N°', r => esc(r.numero)], ['Prélèvement', r => esc(r.typePrelevement)], ['Germe', r => esc(r.germe || (r.positive ? '' : '—'))],
+      ['État', r => `<span class="pill">${esc(r.statut)}</span>`], ['Date', r => `<span style="white-space:nowrap">${esc(r.date)}</span>`]], c, r => 'cul:' + r.numero);
+    $('malt').innerHTML = table([['Culture', r => esc(r.culture)], ['Germe', r => esc(r.germe)], ['Mécanisme', r => `<span class="pill ${esc(r.mecanisme)}">${esc(r.mecanisme)}</span>`],
+      ['Niveau', r => `<span class="pill ${esc(r.niveau)}">${esc(r.niveau)}</span>`], ['Établissement', r => esc(r.etablissement)], ['Traitée', r => r.traitee == 1 ? 'oui' : 'non']], a, r => 'alt:' + r.id);
+    appliquerSel();
+  } catch (e) { if (e.message === '401') return logout(); $('mprod').innerHTML = `<span class="ko">Microbiologie : ${esc(e.message)}</span>`; }
+}
+
+// ---- demandes : filtres et actions ----
+const demFiltre = () => { const q = new URLSearchParams({ limite: 50 });
+  if ($('f-statut').value) q.set('statut', $('f-statut').value); if ($('f-urg').checked) q.set('urgence', 'true'); if ($('f-q').value.trim()) q.set('patient', $('f-q').value.trim());
+  return '/demandes?' + q; };
+['f-statut', 'f-urg'].forEach(i => $(i).onchange = () => refresh());
+$('f-q').onkeydown = e => { if (e.key === 'Enter') refresh(); };
+const dlg = $('dlg'); let dlgCourant = null;
+const fermer = () => { dlgCourant = null; dlg.close(); };
+dlg.addEventListener('close', () => { dlgCourant = null; });
+const ouvrir = (titre, html) => { dlgCourant = null; $('dlg-t').textContent = titre; $('dlg-b').innerHTML = html; if (!dlg.open) dlg.showModal(); };
+const REF = {};
+async function referentiel(type) { return REF[type] ||= await api('/referentiels/' + type + '?limite=500'); }
+const traceUrl = d => `/csp/healthshare/labosil/EnsPortal.VisualTrace.zen?SESSIONID=${d.session}`;
+async function ouvrirTrace(id) {
+  const ctx = contexte();
+  try { const d = await api('/demandes/' + id);
+    if (!d.session) return alert('Pas de trace pour cette demande (jeu de données initial : elle n\'est pas passée par la production).');
+    SEL = 'dem:' + d.numero; sessionStorage.setItem('labo_sel', SEL); appliquerSel();   // ligne du clic retrouvée au retour, même si le clic vient de la fenêtre de détail
+    fermer(); empiler(ctx); location.hash = vue(traceUrl(d), `Visual Trace · demande ${d.numero} · session ${d.session}`);
+  } catch (e) { alert(e.message); }
+}
+async function detail(id) {
+  try {
+    const d = await api('/demandes/' + id);
+    const res = d.resultats.length ? table([['Examen', r => esc(r.examen)], ['Valeur', r => esc(r.valeur) + ' ' + esc(r.unite)], ['Interprétation', r => `<span class="pill ${esc(r.interpretation)}">${esc(r.interpretation)}</span>`], ['Validé', r => r.valide == 1 ? 'oui' : 'à valider']], d.resultats) : '<i>Aucun résultat</i>';
+    const ech = d.echantillons.length ? table([['Code-barres', r => esc(r.barcode)], ['Tube', r => esc(r.tube)], ['Prélèvement', r => esc(r.prelevement)], ['Réception', r => esc(r.reception)]], d.echantillons) : '<i>Aucun échantillon</i>';
+    dlgCourant = { f: 'detail', a: id };
+    ouvrir('Demande ' + d.numero, `<p>Patient <b>${esc(d.nomPatient)}</b> (${esc(d.patient)}) · prescripteur ${esc(d.prescripteur)} · ${esc(d.origine)} ·
+      <span class="pill ${esc(d.priorite)}">${esc(d.priorite)}</span> <span class="pill">${esc(d.statut)}</span><br><span style="color:var(--mut)">${esc(d.date)}${d.dateRendu ? ' · rendue le ' + esc(d.dateRendu) + ' (' + esc(d.delaiMinutes) + ' min)' : ''}</span></p>
+      <h3>Examens attendus</h3>${d.examensAttendus.length ? d.examensAttendus.map(c => `<span class="pill">${esc(c)}</span>`).join(' ') : '<i>Aucun</i>'}
+      <h3>Résultats</h3>${res}<h3>Échantillons</h3>${ech}
+      <div class="row" style="margin-top:14px">${d.session ? `<button class="sec" onclick="ouvrirTrace(${d.id})">🧭 Visual Trace</button>` : ''}
+        ${d.examensAttendus.length ? `<button class="sec" onclick="resultat(${d.id})">✍️ Saisir un résultat</button>` : ''}<span style="flex:1"></span><button class="primary" onclick="fermer()">Fermer</button></div>`);
+  } catch (e) { alert(e.message); }
+}
+async function resultat(id) {
+  try {
+    const d = await api('/demandes/' + id), ex = await referentiel('examens');
+    if (!d.examensAttendus.length) return alert('Aucun examen en attente de résultat pour la demande ' + d.numero + '.');
+    const opts = d.examensAttendus.map(c => { const x = ex.find(e => e.code === c); return `<option value="${esc(c)}">${esc(x ? x.libelle : c)} (${esc(c)})${x ? ` — normes ${esc(x.valeurMin)}–${esc(x.valeurMax)} ${esc(x.unite)}` : ''}</option>`; }).join('');
+    ouvrir('Saisir un résultat — ' + d.numero, `<form class="fm" id="fr"><label>Examen</label><select id="r-ex">${opts}</select>
+      <label>Valeur</label><input id="r-val" type="number" step="any" required><div id="r-msg"></div>
+      <div class="row" style="margin-top:14px"><button class="primary">Envoyer au flux</button><button type="button" class="sec" onclick="fermer()">Annuler</button></div></form>
+      <p style="color:var(--mut);font-size:12px">Le résultat est un message de la production (ResultatBP) : critique ou hors normes, il part en validation biologique.</p>`);
+    $('fr').onsubmit = async ev => { ev.preventDefault();
+      try { const r = await api('/resultats', { method: 'POST', body: JSON.stringify({ demande: d.numero, examen: $('r-ex').value, valeur: +$('r-val').value, origine: 'MANUEL' }) });
+        $('r-msg').innerHTML = `<div class="msg-ok">Résultat enregistré : interprétation <b>${esc(r.interpretation)}</b>${r.valide == 0 ? ' — <b>en attente de validation biologique</b>' : ' — validé automatiquement'}.
+          ${r.session ? `<br><a href="${vue(traceUrl(r), 'Visual Trace · session ' + r.session)}" onclick="fermer()">🧭 Voir la trace</a>` : ''}</div>`; refresh();
+      } catch (e) { $('r-msg').innerHTML = `<div class="msg-ko">${esc(e.message)}</div>`; } };
+  } catch (e) { alert(e.message); }
+}
+async function nouvelleDemande(pre) {
+  try {
+    const [med, ex] = await Promise.all([referentiel('medecins'), referentiel('examens')]);
+    ouvrir('Nouvelle demande d\'analyses', `<form class="fm" id="fn">
+      <label>Patient (nom ou IPP)</label><input id="n-pat" list="dl-pat" autocomplete="off" placeholder="ex. Roux, P00002580" required><datalist id="dl-pat"></datalist>
+      <label>Prescripteur</label><select id="n-med">${med.map(m => `<option value="${esc(m.id)}">${esc(m.nom)} ${esc(m.prenom)} — ${esc(m.specialite)}</option>`).join('')}</select>
+      <div class="row" style="gap:14px"><div style="flex:1"><label>Priorité</label><select id="n-pri"><option>ROUTINE</option><option>URGENT</option><option>STAT</option></select></div>
+        <div style="flex:1"><label>Origine</label><select id="n-ori"><option>CONSULTATION</option><option>HOSPITALISATION</option><option>URGENCES</option><option>VILLE</option></select></div></div>
+      <label>Examens</label><div class="chk">${ex.map(x => `<label><input type="checkbox" name="n-ex" value="${esc(x.code)}">${esc(x.libelle)}</label>`).join('')}</div>
+      <div id="n-msg"></div>
+      <div class="row" style="margin-top:14px"><button class="primary">Envoyer au flux</button><button type="button" class="sec" onclick="fermer()">Annuler</button></div></form>`);
+    if (pre) { $('n-pat').value = pre.patient || ''; document.querySelectorAll('input[name=n-ex]').forEach(i => i.checked = (pre.examens || []).includes(i.value)); $('n-pri').value = 'URGENT'; }
+    let t; $('n-pat').oninput = () => { clearTimeout(t); t = setTimeout(async () => { const v = $('n-pat').value.trim(); if (v.length < 2) return;
+      try { $('dl-pat').innerHTML = (await api('/patients?limite=10&q=' + encodeURIComponent(v))).map(p => `<option value="${esc(p.ipp)}">${esc(p.nom)} ${esc(p.prenom)} — ${esc(p.ville)}</option>`).join(''); } catch {} }, 250); };
+    $('fn').onsubmit = async ev => { ev.preventDefault();
+      const examens = [...document.querySelectorAll('input[name=n-ex]:checked')].map(i => i.value);
+      if (!examens.length) { $('n-msg').innerHTML = '<div class="msg-ko">Choisissez au moins un examen.</div>'; return; }
+      try { const r = await api('/demandes', { method: 'POST', body: JSON.stringify({ patient: $('n-pat').value.trim(), prescripteur: $('n-med').value, examens, priorite: $('n-pri').value, origine: $('n-ori').value }) });
+        $('n-msg').innerHTML = `<div class="msg-ok">Demande <b>${esc(r.numero)}</b> créée (${esc(r.examens)} examen(s)).${r.session ? `<br><a href="${vue(traceUrl(r), 'Visual Trace · session ' + r.session)}" onclick="fermer()">🧭 Voir la trace</a>` : ''}</div>`; refresh();
+      } catch (e) { $('n-msg').innerHTML = `<div class="msg-ko">${esc(e.message)}</div>`; } };
+  } catch (e) { alert(e.message); }
+}
+
+// ---- validations : décisions colorées, sous-ligne (trace, suites à donner) ----
+const VAL = { sil: {}, micro: {} };
+const SUIVI = JSON.parse(sessionStorage.getItem('labo_suivi') || '{}');   // suites déjà faites : "app:id:clé" -> heure (état local de cette session de navigation)
+const DEC = { Valider: ['✔', 'Validé', 'dec-Valider'], Refaire: ['↻', 'À refaire', 'dec-Refaire'], Rejeter: ['✖', 'Rejeté', 'dec-Rejeter'] };
+function suites(app, r, a) {
+  if (app === 'sil') {
+    const x = r.resultat || {}, hors = x.interpretation && x.interpretation !== 'N', crit = x.interpretation === 'CB' || x.interpretation === 'CH', L = [];
+    if (a === 'Valider' && hors) { if (crit) L.push(['presc', '☎', 'Prévenir le prescripteur']); L.push(['patient', '🧑‍⚕️', 'Contacter le patient']); }
+    if ((a === 'Valider' && hors) || a === 'Rejeter') L.push(['controle', '🩸', 'Prescrire un contrôle']);
+    return L;
+  }
+  const x = r.alerte || {}, L = [];
+  if (a === 'Valider') {
+    L.push(['hygiene', '☎', 'Prévenir l\'équipe d\'hygiène'], ['isolement', '🛏', 'Isoler le patient']);
+    if (x.niveau === 'ALERTE' || x.niveau === 'EPIDEMIE') L.push(['contacts', '🧪', 'Dépister les contacts']);
+    L.push(['controle', '🧫', 'Culture de contrôle']);
+  }
+  return L;
+}
+function note(app, r, a) {
+  if (app === 'sil') {
+    const x = r.resultat || {}, hors = x.interpretation && x.interpretation !== 'N';
+    if (a === 'Valider') return hors ? `Résultat validé, hors normes (${x.valeur} ${x.unite || ''}, normes ${x.min}–${x.max}, ${x.interpretation === 'CB' || x.interpretation === 'CH' ? 'critique' : 'anormal'}) : des suites sont à donner pour le patient.` : 'Résultat validé dans les normes : rendu au prescripteur.';
+    return a === 'Refaire' ? 'Examen remis en attente : l\'automate le repassera.' : 'Résultat rejeté : supprimé de la demande.';
+  }
+  const x = r.alerte || {};
+  if (a === 'Valider') return `Alerte ${x.mecanisme} (${x.niveau}) confirmée${x.germe ? ' : ' + x.germe : ''}. Des mesures sont à prendre autour du patient.`;
+  return a === 'Refaire' ? 'Antibiogramme supprimé et remis en file : il sera refait.' : 'Fausse alerte : l\'alerte est supprimée.';
+}
+function validations(app, att, term) {
+  VAL[app] = {}; [...att, ...term].forEach(r => VAL[app][r.id] = r);
+  if (!att.length && !term.length) return 'Aucune';
+  let h = '<table><tr><th>Résumé (trace)</th><th>État</th><th>Décision</th></tr>';
+  if (term.length) h += '<tr class="sep"><th colspan="3">Décisions récentes</th></tr>';
+  for (const r of term) {
+    const a = r.decision || '', [ico, txt, cls] = DEC[a] || ['', a, ''];
+    h += `<tr class="${cls}" data-k="val:${app}:${r.id}"><td>${lien(r, r.resume)}</td><td>${ico} ${txt}${r.valideur ? ' par ' + esc(r.valideur) : ''}</td><td>—</td></tr>`;
+    h += `<tr class="sub ${cls}" data-k="val:${app}:${r.id}"><td colspan="3">└ ${esc(note(app, r, a))}<div class="row">`
+      + (r.trace ? `<a href="${vue(r.trace, 'Visual Trace · validation · session ' + r.session)}">🧭 Trace de la validation (session ${esc(r.session)})</a>` : '')
+      + (app === 'sil' && r.resultat && r.resultat.demande ? `<button class="sec" onclick="detail('${esc(r.resultat.demande)}')">🔍 Demande ${esc(r.resultat.demande)}</button>` : '')
+      + suites(app, r, a).map(([k, i, l]) => { const f = SUIVI[`${app}:${r.id}:${k}`];
+          return f ? `<span class="pill" style="background:#cfe8dd">✓ ${l} · ${esc(f)}</span>` : `<button class="sec" onclick="suite('${app}',${r.id},'${k}')">${i} ${l}</button>`; }).join('')
+      + '</div></td></tr>';
+  }
+  if (att.length) {
+    if (term.length) h += '<tr class="sep"><th colspan="3">En attente</th></tr>';
+    h += att.map(r => `<tr data-k="val:${app}:${r.id}"><td>${lien(r, r.resume)}</td><td>${esc(r.etat)}</td><td>${boutons(app, r)}</td></tr>`).join('');
+  }
+  return h + '</table>';
+}
+function suite(app, id, k) {
+  const r = VAL[app][id]; if (!r) return;
+  if (k === 'controle') return app === 'sil' ? nouvelleDemande({ patient: (r.resultat.patient || {}).ipp, examens: [r.resultat.examen] }) : nouvelleCulture({ patient: (r.alerte.patient || {}).ipp });
+  SUIVI[`${app}:${id}:${k}`] = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  sessionStorage.setItem('labo_suivi', JSON.stringify(SUIVI)); refresh();
+}
+async function nouvelleCulture(pre = {}) {
+  try {
+    const med = await referentiel('medecins');
+    ouvrir('Culture de contrôle', `<form class="fm" id="fc"><label>Patient (IPP)</label><input id="c-pat" value="${esc(pre.patient || '')}" required>
+      <label>Prescripteur</label><select id="c-med">${med.map(m => `<option value="${esc(m.id)}">${esc(m.nom)} ${esc(m.prenom)} — ${esc(m.specialite)}</option>`).join('')}</select>
+      <label>Prélèvement</label><select id="c-type"><option>URINE</option><option>SANG</option><option>EXPECTORATION</option><option>PLAIE</option><option>LCR</option><option>SELLES</option></select>
+      <div id="c-msg"></div><div class="row" style="margin-top:14px"><button class="primary">Envoyer au flux</button><button type="button" class="sec" onclick="fermer()">Annuler</button></div></form>`);
+    $('fc').onsubmit = async ev => { ev.preventDefault();
+      try { const r = await api('/cultures', { method: 'POST', body: JSON.stringify({ patient: $('c-pat').value.trim(), prescripteur: $('c-med').value, type: $('c-type').value }) }, 'micro');
+        $('c-msg').innerHTML = `<div class="msg-ok">Culture <b>${esc(r.numero)}</b> créée.${r.session ? `<br><a href="${vue('/csp/healthshare/labomicro/EnsPortal.VisualTrace.zen?SESSIONID=' + r.session, 'Visual Trace · session ' + r.session)}" onclick="fermer()">🧭 Voir la trace</a>` : ''}</div>`; refresh();
+      } catch (e) { $('c-msg').innerHTML = `<div class="msg-ko">${esc(e.message)}</div>`; } };
+  } catch (e) { alert(e.message); }
+}
+
+// ---- retour au contexte d'appel (page, filtres, défilement, fenêtre ouverte) et ligne sélectionnée ----
+const pile = () => { try { return JSON.parse(sessionStorage.getItem('labo_pile') || '[]'); } catch { return []; } };
+const ecrirePile = p => sessionStorage.setItem('labo_pile', JSON.stringify(p.slice(-10)));
+const empiler = c => { if (!location.hash.startsWith('#/view')) ecrirePile([...pile(), c]); };
+let aRestaurer = null, SEL = sessionStorage.getItem('labo_sel') || '';
+const titreDe = h => { const id = (h || '').slice(2).split('?')[0]; const m = MENU.find(x => x.id === id); return m ? m.lib : 'Tableau de bord'; };
+const contexte = () => ({ hash: location.hash || '#/dashboard', y: window.scrollY, dlg: dlg.open ? dlgCourant : null,
+  f: { statut: $('f-statut').value, urg: $('f-urg').checked, q: $('f-q').value } });
+function retour() {
+  const p = pile(), c = p.pop(); ecrirePile(p);
+  if (!c) { location.hash = '#/dashboard'; return; }
+  aRestaurer = c; location.hash = c.hash;
+}
+async function restaurer(c) {
+  $('f-statut').value = c.f.statut; $('f-urg').checked = c.f.urg; $('f-q').value = c.f.q;
+  await refresh();
+  window.scrollTo(0, c.y);
+  if (c.dlg && typeof window[c.dlg.f] === 'function') window[c.dlg.f](c.dlg.a);
+  appliquerSel();
+}
+function appliquerSel() { document.querySelectorAll('tr[data-k]').forEach(tr => tr.classList.toggle('sel', !!SEL && tr.dataset.k === SEL)); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#/view"]');
+  if (a) empiler(contexte());   // lien vers une page IRIS : on mémorise la page d'appel (avant que fermer() ne referme une fenêtre)
+  const tr = e.target.closest('tr[data-k]');
+  if (tr) { SEL = tr.dataset.k; sessionStorage.setItem('labo_sel', SEL); appliquerSel(); }
+}, true);
+async function decider(app, id, action) { try { await api('/validations/' + id, { method: 'POST', body: JSON.stringify({ action }) }, app); } catch (e) { alert(e.message); } refresh(); }
+async function sim_() { await api('/simulation', { method: 'POST', body: JSON.stringify({ actif: !sim_.on }) }); refresh(); }
+$('sw').onclick = sim_;
+
+// ---- connexion : le cookie labo_auth transmet le même compte aux pages IRIS affichées (SSO, voir nginx.conf) ----
+const cookie = v => { document.cookie = v ? `labo_auth=${v}; path=/; SameSite=Strict` : 'labo_auth=; path=/; max-age=0; SameSite=Strict'; };
+function show() {
+  cookie(auth); $('login').hidden = true; $('shell').hidden = false; $('who').textContent = '👤 ' + atob(auth).split(':')[0];
+  menu(); route(); refresh(); timer = setInterval(refresh, 5000);
+}
+function logout() { clearInterval(timer); cookie(null); sessionStorage.removeItem('labo_auth'); auth = null; location.hash = ''; location.reload(); }
 $('out').onclick = logout;
 $('f').onsubmit = async ev => {
   ev.preventDefault(); auth = btoa($('u').value + ':' + $('p').value);
@@ -108,5 +429,7 @@ $('f').onsubmit = async ev => {
 };
 if (auth) show();
 </script>
+<script src="pilotage.js"></script>
+<script>if (auth && !$('shell').hidden) route();</script>
 </body>
 </html>

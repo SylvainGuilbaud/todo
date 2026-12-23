@@ -23,7 +23,7 @@ def sim():
 
 
 def autoriser(type_="message"):
-    return bool(int(sim().Autoriser(type_)))
+    return bool(int(sim().Autoriser(type_, "SIL")))
 
 
 def charge():
@@ -44,8 +44,21 @@ def service(methode, *args):
     return json.loads(str(brut))
 
 
-def sync_call(host, target, request):
-    result = host.SendRequestSync(target, request)
+def message_hl7(texte, doctype):
+    """Message ``EnsLib.HL7.Message`` (segments lisibles dans la Visual Trace) à partir du texte HL7 v2 ; ``doctype`` ex. ``2.5:ORM_O01``."""
+    iris = _iris()
+    msg = iris.cls("EnsLib.HL7.Message").ImportFromString(texte.replace("\n", "\r"), iris.ref(1))
+    msg.DocType = doctype
+    return msg
+
+
+def texte_hl7(msg):
+    """Texte HL7 v2 (segments séparés par \\r) d'un ``EnsLib.HL7.Message``."""
+    return str(msg.RawContent)
+
+
+def sync_call(host, target, request, description=""):
+    result = host.SendRequestSync(target, request, description=description)
     if isinstance(result, tuple):
         response = result[1] if len(result) > 1 else None
         return result[0], (None if isinstance(response, (int, str, type(None))) else response)

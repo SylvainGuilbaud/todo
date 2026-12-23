@@ -261,9 +261,9 @@ biobanque : 7 332 échantillons, 898 cessions. Génération reproductible (grain
 Productions d'interopérabilité (flux HL7 v2 / FHIR R4 : prescriptions ORM, résultats ORU, profils IHE LAW/LTW/ILW), API REST, portail Angular, tableaux de bord,
 pyprod et supervision — par étapes validées.
 
-## Flux d'interopérabilité (en cours : SIL réalisé)
+## Flux d'interopérabilité (en cours : SIL et microbiologie réalisés)
 
-Spécification : [docs/labo-interop/SPEC.md](docs/labo-interop/SPEC.md) (une production par application + un hub LABO + un entrepôt FHIR ; pyprod, workflow natif et BPL ; API REST par application). **Réalisé à ce jour : l'application SIL** ; microbiologie, anatomopathologie, génétique, biobanque, hub, FHIR et interfaces suivent le même modèle.
+Spécification : [docs/labo-interop/SPEC.md](docs/labo-interop/SPEC.md) (une production par application + un hub LABO + un entrepôt FHIR ; pyprod, workflow natif et BPL ; API REST par application). **Réalisé à ce jour : les applications SIL et microbiologie** ; anatomopathologie, génétique, biobanque, hub et FHIR suivent le même modèle.
 
 | Élément | Où |
 |---|---|
@@ -282,3 +282,26 @@ curl -u labo.biologiste:IRIS4Good/ http://localhost:8480/labo-sil/api/supervisio
 curl -u labo.biologiste:IRIS4Good/ -X POST -H 'Content-Type: application/json' http://localhost:8480/labo-sil/api/demandes \
      -d '{"patient":"P00000084","prescripteur":"10000783981","examens":["15074-8"],"priorite":"URGENT"}'
 ```
+
+### Microbiologie (namespace LABOMICRO)
+
+| Élément | Où |
+|---|---|
+| Production `LaboMicroFlux.LaboMicroProduction` | `pyprod/LaboMicroFlux.py` (hôtes), `LaboMicroProduction.py` (éléments et cadences), `labo_micro_flow.py` (logique), `labo_micro_hl7.py` (HL7 v2 OML/ORU/ACK), `labo_micro_names.py` |
+| Écritures (seul point d'entrée) | `Labo.Micro.Service` (cultures, identification, antibiogramme, décisions, avancement ; états dans `^Labo.Micro.Etat`, sans changer le stockage colonne des tables) |
+| Validation microbiologique (workflow natif) | rôle « Validation microbiologiste », `LaboMicro.Setup:Workflow` (compte `labo.biologiste`) |
+| API REST `/labo-micro/api` | `LaboMicro.API.REST` (OpenAPI dans son XData `Spec`, servi par `GET /openapi`) ; application web déclarée dans `iris-merge.cpf` et créée par `bootstrap-labo-flux.sh` |
+| Déploiement | `scripts/bootstrap-labo-flux.sh` (SIL puis microbiologie), `scripts/labo-load.sh micro` (rechargement à chaud) |
+
+Chaîne : `SoinsBS | UrgencesBS | SilBS` (HL7 OML^O21) → `CultureBP` → `CultureStoreBO` ; `IdentificationBS` (poste d'identification, ORU^R01) → `IdentificationBP` → `IdentificationStoreBO` ; `AntibiogrammeBS` (automate, ORU^R01) → `AntibiogrammeBP` → `AntibiogrammeStoreBO` ; une résistance aux bêta-lactamines crée une alerte épidémiologique et part en asynchrone vers `ValidationBP` (tâche de workflow : Valider, Refaire l'antibiogramme ou Rejeter) ; `ActiviteBS` fait avancer les cultures (en culture, validée, rendue). Circuit d'une culture : ENSEMENCEE, EN_CULTURE, IDENTIFIEE, ANTIBIOGRAMME, VALIDEE, RENDUE (les cultures du jeu initial sont réputées rendues). La simulation partage le garde-fou commun `Labo.Common.Sim` (un message toutes les 5 s pour toutes les productions).
+
+```sh
+curl -u labo.biologiste:IRIS4Good/ http://localhost:8480/labo-micro/api/supervision
+curl -u labo.biologiste:IRIS4Good/ -X POST -H 'Content-Type: application/json' http://localhost:8480/labo-micro/api/cultures \
+     -d '{"patient":"P00000084","prescripteur":"10000783981","type":"URINE"}'
+```
+
+### Interface web de pilotage (locale)
+
+`labo-ui/` : page statique (nginx, sans build) qui envoie elle-même les identifiants (une API en authentification de base ne déclenche pas de fenêtre de connexion dans le navigateur). Elle affiche la production, la simulation, les demandes, les cultures, les alertes et les validations en attente avec leurs boutons de décision. Service `labo-ui` de `docker-compose.yml` : **http://localhost:4205** (comptes `labo.*`, mot de passe `IRIS4Good/`). Local uniquement : LABO n'est pas déployé sur EC2.
+

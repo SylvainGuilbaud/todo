@@ -1,0 +1,10 @@
+"""Noms des éléments de la production microbiologie (``LaboMicroFlux.LaboMicroProduction``, namespace LABOMICRO) : source unique pour les hôtes et la production."""
+BS_SOINS, BS_URGENCES, BS_SIL = "LaboMicroFlux.SoinsBS", "LaboMicroFlux.UrgencesBS", "LaboMicroFlux.SilBS"
+BS_IDENTIFICATION, BS_ANTIBIOGRAMME = "LaboMicroFlux.IdentificationBS", "LaboMicroFlux.AntibiogrammeBS"
+BS_ACTIVITE, BS_API = "LaboMicroFlux.ActiviteBS", "LaboMicroFlux.ApiBS"
+BP_CULTURE, BO_CULTURE = "LaboMicroFlux.CultureBP", "LaboMicroFlux.CultureStoreBO"
+BP_IDENTIFICATION, BO_IDENTIFICATION = "LaboMicroFlux.IdentificationBP", "LaboMicroFlux.IdentificationStoreBO"
+BP_ANTIBIOGRAMME, BO_ANTIBIOGRAMME = "LaboMicroFlux.AntibiogrammeBP", "LaboMicroFlux.AntibiogrammeStoreBO"
+BP_ACTIVITE, BO_ACTIVITE = "LaboMicroFlux.ActiviteBP", "LaboMicroFlux.ActiviteBO"
+BP_VALIDATION = "LaboMicroFlux.ValidationBP"
+WORKFLOW_VALIDATION = "Validation microbiologiste"   # EnsLib.Workflow.Operation : le nom de l'élément est le rôle de workflow

@@ -5,7 +5,7 @@ Class Labo.BI.Microbiologie Extends %DeepSee.CubeDefinition [ DependsOn = Labo.M
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboMicrobiologie" displayName="Labo - Antibiogrammes et résistances" description="Antibiogrammes de microbiologie : un fait = un antibiotique testé sur une culture. Sensibilité (sensible, intermédiaire, résistant), CMI, germes, classes d'antibiotiques, types de prélèvement. Sert à la surveillance des résistances aux antibiotiques." sourceClass="Labo.Micro.Antibiogramme">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboMicrobiologie" displayName="Labo - Antibiogrammes et résistances" description="Antibiogrammes de microbiologie : un fait = un antibiotique testé sur une culture. Sensibilité (sensible, intermédiaire, résistant), CMI, germes, classes d'antibiotiques, types de prélèvement. Sert à la surveillance des résistances aux antibiotiques." sourceClass="Labo.Micro.Antibiogramme">
   <dimension name="Date" displayName="Date de mise en culture" description="Jour de mise en culture du prélèvement." sourceProperty="JourEnsemencement" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
     <hierarchy name="H1">
       <level name="Annee" displayName="Année" description="Année civile." timeFunction="Year"/>
@@ -42,6 +42,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Nb" displayName="Nombre de tests" description="Nombre de lignes d'antibiogramme (antibiotique testé)." sourceExpression="1" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Resistants" displayName="Tests résistants" description="Nombre de tests avec résultat résistant (résistance aux antibiotiques)." sourceExpression='$SELECT(%source.Interpretation="R":1,1:0)' aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="CMI" displayName="CMI moyenne (mg/L)" description="Concentration minimale inhibitrice moyenne." sourceProperty="CMI" aggregate="AVG" type="number" formatString="#,##0.00"/>
+  <listing name="Detail" displayName="Détail" fieldList="%ID AS &quot;N° ligne&quot;,Culture->Numero AS &quot;Culture&quot;,Germe AS &quot;Germe&quot;,Antibiotique AS &quot;Antibiotique&quot;,ClasseAntibiotique AS &quot;Classe&quot;,CMI AS &quot;CMI&quot;,Interpretation AS &quot;Interprétation&quot;"/>
 </cube>
 }
 

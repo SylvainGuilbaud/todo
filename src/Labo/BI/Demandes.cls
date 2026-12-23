@@ -5,7 +5,7 @@ Class Labo.BI.Demandes Extends %DeepSee.CubeDefinition [ DependsOn = Labo.SIL.De
 
 XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
 {
-<cube xmlns="http://www.intersystems.com/deepsee" name="LaboDemandes" displayName="Labo - Demandes d'analyses" description="Demandes d'analyses (prescriptions) : un fait = une demande. Délai de rendu, priorité, origine, statut du circuit (prescrite, prélevée, reçue, en analyse, validée, rendue, annulée). Axes : date, laboratoire, établissement prescripteur, origine, priorité, statut, patient." sourceClass="Labo.SIL.Demande">
+<cube xmlns="http://www.intersystems.com/deepsee" defaultListing="Detail" name="LaboDemandes" displayName="Labo - Demandes d'analyses" description="Demandes d'analyses (prescriptions) : un fait = une demande. Délai de rendu, priorité, origine, statut du circuit (prescrite, prélevée, reçue, en analyse, validée, rendue, annulée). Axes : date, laboratoire, établissement prescripteur, origine, priorité, statut, patient." sourceClass="Labo.SIL.Demande">
   <dimension name="Date" displayName="Date de la demande" description="Jour de la prescription." sourceProperty="JourDemande" type="time" calendar="gregorian" hasAll="true" allCaption="Toutes les dates">
     <hierarchy name="H1">
       <level name="Annee" displayName="Année" description="Année civile." timeFunction="Year"/>
@@ -75,6 +75,7 @@ XData Cube [ XMLNamespace = "http://www.intersystems.com/deepsee" ]
   <measure name="Nb" displayName="Nombre de demandes" description="Nombre de demandes d'analyses." sourceExpression="1" aggregate="SUM" type="integer" formatString="#,##0"/>
   <measure name="Delai" displayName="Délai de rendu moyen (min)" description="Délai moyen entre la prescription et le rendu des résultats, en minutes (turnaround time)." sourceProperty="DelaiRenduMinutes" aggregate="AVG" type="integer" formatString="#,##0"/>
   <measure name="Analyses" displayName="Nombre d'analyses demandées" description="Total des examens demandés (somme des analyses par demande)." sourceProperty="NbAnalyses" aggregate="SUM" type="integer" formatString="#,##0"/>
+  <listing name="Detail" displayName="Détail" fieldList="Numero AS &quot;N° demande&quot;,Patient->IPP AS &quot;Patient&quot;,Prescripteur->Nom AS &quot;Prescripteur&quot;,Origine AS &quot;Origine&quot;,Priorite AS &quot;Priorité&quot;,Statut AS &quot;Statut&quot;,DateDemande AS &quot;Date&quot;,NbAnalyses AS &quot;Analyses&quot;,DelaiRenduMinutes AS &quot;Délai de rendu (min)&quot;"/>
 </cube>
 }
 

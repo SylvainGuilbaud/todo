@@ -18,6 +18,7 @@ Parameter UseSession = 0;
 XData UrlMap [ XMLNamespace = "http://www.intersystems.com/urlmap" ]
 {
 <Routes>
+  <Route Url="/" Method="GET" Call="Racine"/>
   <Route Url="/referentiels/:type" Method="GET" Call="Referentiel"/>
   <Route Url="/patients" Method="GET" Call="Patients"/>
   <Route Url="/patients/:id" Method="GET" Call="Patient"/>
@@ -1767,6 +1768,12 @@ XData Spec [ MimeType = application/json ]
 }
 }
 
+ClassMethod Racine() As %Status
+{
+	Set tObj={"api":"LABO — SIL (biologie générale)","version":"1.0.0","documentation":"/labo-sil/api/openapi","ressources":["supervision","demandes","resultats","validations","simulation","flux/messages-recents"]}
+	Quit ..Reponse(tObj)
+}
+
 ClassMethod OpenAPI() As %Status
 {
 	Set tXData=##class(%Dictionary.CompiledXData).%OpenId($CLASSNAME()_"||Spec")
@@ -1912,6 +1919,7 @@ ClassMethod Demandes() As %Status
 	If ..Param("urgence")="true" Set tWhere=tWhere_" AND d.Priorite IN ('URGENT','STAT')"
 	Try {
 		Set tSQL="SELECT TOP "_..Limite()_" d.ID AS id, d.Numero AS numero, d.Patient->IPP AS patient, d.Patient->Nom AS nomPatient, d.Prescripteur->Nom AS prescripteur, d.DateDemande AS ""date"", d.Statut AS statut, d.Priorite AS priorite, d.Origine AS origine, d.NbAnalyses AS nbAnalyses FROM Labo_SIL.Demande d WHERE "_tWhere_" ORDER BY d.ID DESC"
+		Set tArgs=tN   // nombre d'arguments de la liste variadique tArgs...
 		Set tArr=..Lignes(tSQL,tArgs...)
 	} Catch ex {
 		Return ..Erreur(..#HTTP500INTERNALSERVERERROR,ex.DisplayString())
