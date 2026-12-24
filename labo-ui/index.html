@@ -66,8 +66,8 @@
   tr.sub > td { font-size:13px; padding:4px 10px 10px 26px; color:#34414f; } tr.sub .row { margin-top:6px; gap:8px; } tr.sub .row button { padding:3px 9px; }
   tr.sep > th { background:#f4f6f8; padding:8px 6px 4px; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
   tr.sel > td { background:#dbeafe !important; box-shadow:inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb; }
-  tr.sel > td:first-child { box-shadow:inset 6px 0 0 #2563eb, inset 0 2px 0 #2563eb, inset 0 -2px 0 #2563eb; }
   tr[data-k] { cursor:pointer; }
+  .presc { display:inline-block; padding:1px 8px; border-radius:10px; background:#e6efee; font-size:12px; white-space:nowrap; }   /* même rendu que les pastilles de statut (ROUTINE, PRESCRITE…) */
   iframe { width:100%; height:calc(100vh - 7rem); min-height:32rem; border:1px solid var(--line); border-radius:8px; background:#fff; }
 </style>
 </head>
@@ -188,6 +188,8 @@ async function api(path, opt = {}, app = 'sil') {
 }
 const table = (cols, rows, key) => '<table><tr>' + cols.map(c => `<th>${c[0]}</th>`).join('') + '</tr>' +
   rows.map(r => `<tr${key ? ` data-k="${esc(key(r))}"` : ''}>` + cols.map(c => `<td>${c[1](r)}</td>`).join('') + '</tr>').join('') + '</table>';
+const identite = (prenom, nom) => [prenom, nom && String(nom).toUpperCase()].filter(Boolean).join(' ');
+const presc = (prenom, nom) => nom ? `<span class="presc">${esc(identite(prenom, nom))}</span>` : '';
 const lien = (r, texte) => r.trace ? `<a href="${vue(r.trace, 'Visual Trace · session ' + r.session)}" title="Ouvrir la trace de la session ${esc(r.session)}">${esc(texte)}</a>` : esc(texte);
 const boutons = (app, r) => (r.actions || []).map(a => `<button onclick="decider('${app}',${r.id},'${a}')">${a}</button>`).join('');
 const badge = (k, n) => { const b = $('b-' + k); if (b) { b.textContent = n; b.hidden = !n; } };
@@ -212,10 +214,10 @@ async function refresh() {
     const att = v.filter(x => !x.terminee);
     badge('sil', att.length);
     $('val').innerHTML = validations('sil', att.slice(0, 20), vt);
-    $('dem').innerHTML = d.length ? table([['N°', r => esc(r.numero)], ['Patient', r => esc(r.nomPatient)], ['Prescripteur', r => esc(r.prescripteur)],
+    $('dem').innerHTML = d.length ? table([['N°', r => `<a href="javascript:void 0" onclick="ouvrirTrace(${r.id})" title="Ouvrir la trace (Visual Trace) de ${esc(r.numero)}">${esc(r.numero)}</a>`], ['Patient', r => esc(identite(r.prenomPatient, r.nomPatient))], ['Prescripteur', r => presc(r.prenomPrescripteur, r.prescripteur)],
       ['Statut', r => `<span class="pill">${esc(r.statut)}</span>`], ['Priorité', r => `<span class="pill ${esc(r.priorite)}">${esc(r.priorite)}</span>`],
       ['Date', r => `<span style="white-space:nowrap">${esc(r.date)}</span>`],
-      ['Actions', r => `<span class="act"><button onclick="detail(${r.id})" title="Détail, résultats, échantillons">🔍 Détail</button><button onclick="ouvrirTrace(${r.id})" title="Visual Trace de la demande">🧭 Trace</button><button onclick="resultat(${r.id})" title="Saisir un résultat">✍️ Résultat</button></span>`]], d, r => 'dem:' + r.numero) : 'Aucune demande pour ce filtre';
+      ['Actions', r => `<span class="act"><button onclick="detail(${r.id})" title="Détail, résultats, échantillons">🔍 Détail</button><button onclick="resultat(${r.id})" title="Saisir un résultat">✍️ Résultat</button></span>`]], d, r => 'dem:' + r.numero) : 'Aucune demande pour ce filtre';
     appliquerSel();
   } catch (e) { if (e.message === '401') return logout(); $('prod').innerHTML = `<span class="ko">${esc(e.message)}</span>`; }
 }
@@ -231,7 +233,7 @@ async function refreshMicro() {
     const att = v.filter(x => !x.terminee);
     badge('micro', att.length);
     $('mval').innerHTML = validations('micro', att, vt);
-    $('mlist').innerHTML = table([['N°', r => esc(r.numero)], ['Prélèvement', r => esc(r.typePrelevement)], ['Germe', r => esc(r.germe || (r.positive ? '' : '—'))],
+    $('mlist').innerHTML = table([['N°', r => lien(r, r.numero)], ['Patient', r => esc(identite(r.prenomPatient, r.nomPatient))], ['Prescripteur', r => presc(r.prenomPrescripteur, r.prescripteur)], ['Prélèvement', r => esc(r.typePrelevement)], ['Germe', r => esc(r.germe || (r.positive ? '' : '—'))],
       ['État', r => `<span class="pill">${esc(r.statut)}</span>`], ['Date', r => `<span style="white-space:nowrap">${esc(r.date)}</span>`]], c, r => 'cul:' + r.numero);
     $('malt').innerHTML = table([['Culture', r => esc(r.culture)], ['Germe', r => esc(r.germe)], ['Mécanisme', r => `<span class="pill ${esc(r.mecanisme)}">${esc(r.mecanisme)}</span>`],
       ['Niveau', r => `<span class="pill ${esc(r.niveau)}">${esc(r.niveau)}</span>`], ['Établissement', r => esc(r.etablissement)], ['Traitée', r => r.traitee == 1 ? 'oui' : 'non']], a, r => 'alt:' + r.id);
@@ -266,7 +268,7 @@ async function detail(id) {
     const res = d.resultats.length ? table([['Examen', r => esc(r.examen)], ['Valeur', r => esc(r.valeur) + ' ' + esc(r.unite)], ['Interprétation', r => `<span class="pill ${esc(r.interpretation)}">${esc(r.interpretation)}</span>`], ['Validé', r => r.valide == 1 ? 'oui' : 'à valider']], d.resultats) : '<i>Aucun résultat</i>';
     const ech = d.echantillons.length ? table([['Code-barres', r => esc(r.barcode)], ['Tube', r => esc(r.tube)], ['Prélèvement', r => esc(r.prelevement)], ['Réception', r => esc(r.reception)]], d.echantillons) : '<i>Aucun échantillon</i>';
     dlgCourant = { f: 'detail', a: id };
-    ouvrir('Demande ' + d.numero, `<p>Patient <b>${esc(d.nomPatient)}</b> (${esc(d.patient)}) · prescripteur ${esc(d.prescripteur)} · ${esc(d.origine)} ·
+    ouvrir('Demande ' + d.numero, `<p>Patient <b>${esc(identite(d.prenomPatient, d.nomPatient))}</b> (${esc(d.patient)}) · prescripteur ${presc(d.prenomPrescripteur, d.prescripteur)} · ${esc(d.origine)} ·
       <span class="pill ${esc(d.priorite)}">${esc(d.priorite)}</span> <span class="pill">${esc(d.statut)}</span><br><span style="color:var(--mut)">${esc(d.date)}${d.dateRendu ? ' · rendue le ' + esc(d.dateRendu) + ' (' + esc(d.delaiMinutes) + ' min)' : ''}</span></p>
       <h3>Examens attendus</h3>${d.examensAttendus.length ? d.examensAttendus.map(c => `<span class="pill">${esc(c)}</span>`).join(' ') : '<i>Aucun</i>'}
       <h3>Résultats</h3>${res}<h3>Échantillons</h3>${ech}

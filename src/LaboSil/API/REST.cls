@@ -1918,7 +1918,7 @@ ClassMethod Demandes() As %Status
 	If ..Param("statut")'="" Set tWhere=tWhere_" AND d.Statut = ?",tArgs($INCREMENT(tN))=$ZCONVERT(..Param("statut"),"U")
 	If ..Param("urgence")="true" Set tWhere=tWhere_" AND d.Priorite IN ('URGENT','STAT')"
 	Try {
-		Set tSQL="SELECT TOP "_..Limite()_" d.ID AS id, d.Numero AS numero, d.Patient->IPP AS patient, d.Patient->Nom AS nomPatient, d.Prescripteur->Nom AS prescripteur, d.DateDemande AS ""date"", d.Statut AS statut, d.Priorite AS priorite, d.Origine AS origine, d.NbAnalyses AS nbAnalyses FROM Labo_SIL.Demande d WHERE "_tWhere_" ORDER BY d.ID DESC"
+		Set tSQL="SELECT TOP "_..Limite()_" d.ID AS id, d.Numero AS numero, d.Patient->IPP AS patient, d.Patient->Nom AS nomPatient, d.Patient->Prenom AS prenomPatient, d.Prescripteur->Nom AS prescripteur, d.Prescripteur->Prenom AS prenomPrescripteur, d.DateDemande AS ""date"", d.Statut AS statut, d.Priorite AS priorite, d.Origine AS origine, d.NbAnalyses AS nbAnalyses FROM Labo_SIL.Demande d WHERE "_tWhere_" ORDER BY d.ID DESC"
 		Set tArgs=tN   // nombre d'arguments de la liste variadique tArgs...
 		Set tArr=..Lignes(tSQL,tArgs...)
 	} Catch ex {
@@ -1930,7 +1930,7 @@ ClassMethod Demandes() As %Status
 ClassMethod Demande(pId As %String) As %Status
 {
 	Try {
-		Set tD=..Lignes("SELECT d.ID AS id, d.Numero AS numero, d.Patient->IPP AS patient, d.Patient->Nom AS nomPatient, d.Prescripteur->Nom AS prescripteur, d.DateDemande AS ""date"", d.Statut AS statut, d.Priorite AS priorite, d.Origine AS origine, d.NbAnalyses AS nbAnalyses, d.DateRendu AS dateRendu, d.DelaiRenduMinutes AS delaiMinutes FROM Labo_SIL.Demande d WHERE d.ID = ? OR d.Numero = ?",+pId,pId)
+		Set tD=..Lignes("SELECT d.ID AS id, d.Numero AS numero, d.Patient->IPP AS patient, d.Patient->Nom AS nomPatient, d.Patient->Prenom AS prenomPatient, d.Prescripteur->Nom AS prescripteur, d.Prescripteur->Prenom AS prenomPrescripteur, d.DateDemande AS ""date"", d.Statut AS statut, d.Priorite AS priorite, d.Origine AS origine, d.NbAnalyses AS nbAnalyses, d.DateRendu AS dateRendu, d.DelaiRenduMinutes AS delaiMinutes FROM Labo_SIL.Demande d WHERE d.ID = ? OR d.Numero = ?",+pId,pId)
 		If 'tD.%Size() Return ..Erreur(..#HTTP404NOTFOUND,"Demande inconnue")
 		Set tObj=tD.%Get(0)
 		Set tObj.resultats=..Lignes("SELECT r.ID AS id, r.Examen->Code AS code, r.Examen->Libelle AS examen, r.Valeur AS valeur, r.Examen->Unite AS unite, r.Interpretation AS interpretation, r.Valide AS valide FROM Labo_SIL.Resultat r WHERE r.Demande = ?",tObj.id)

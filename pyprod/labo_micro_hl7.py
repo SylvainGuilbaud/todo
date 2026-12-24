@@ -28,8 +28,8 @@ def construire_oml(emetteur, ipp, nom, prenom, prescripteur, origine, type_prele
                      f"PID|1||{ipp}^^^LABO||{nom}^{prenom}",
                      f"PV1|1|{CLASSE_PV1.get(origine, 'O')}|||||{prescripteur}^^^",
                      "ORC|NW",
-                     f"SPM|1|||{type_prelevement}^{type_prelevement.capitalize()}^L",
-                     "OBR|1|||CULT^Culture bactériologique^L"])
+                     "OBR|1|||CULT^Culture bactériologique^L",   # OML_O21 : le SPM suit l'OBR
+                     f"SPM|1|||{type_prelevement}^{type_prelevement.capitalize()}^L"])
 
 
 def lire_oml(texte):

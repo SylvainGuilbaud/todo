@@ -26,9 +26,9 @@ def construire_orm(emetteur, ipp, nom, prenom, prescripteur, origine, priorite, 
     """ORM^O01 : ``examens`` = liste de (code LOINC, libellé)."""
     segs = [_msh(emetteur, "LABOSIL", "ORM^O01"),
             f"PID|1||{ipp}^^^LABO||{nom}^{prenom}",
-            f"PV1|1|{CLASSE_PV1.get(origine, 'O')}|||||{prescripteur}^^^",
-            "ORC|NW"]
-    for i, (code, libelle) in enumerate(examens, 1):
+            f"PV1|1|{CLASSE_PV1.get(origine, 'O')}|||||{prescripteur}^^^"]
+    for i, (code, libelle) in enumerate(examens, 1):   # ORM_O01 : un groupe ORC + OBR par examen
+        segs.append("ORC|NW")
         segs.append(f"OBR|{i}|||{code}^{libelle}^LN|{PRIORITE_OBR.get(priorite, 'R')}")
     return SEG.join(segs)
 

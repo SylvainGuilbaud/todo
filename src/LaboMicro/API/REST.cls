@@ -184,9 +184,10 @@ ClassMethod Cultures() As %Status
 ClassMethod CultureJSON(pId As %Integer, pDetail As %Boolean = 0) As %DynamicObject [ Private ]
 {
 	Set c=##class(Labo.Micro.Culture).%OpenId(pId)
-	Set tObj={"id":(pId),"numero":(c.Numero),"patient":(c.Patient.IPP),"nomPatient":(c.Patient.Nom),"prescripteur":(c.Prescripteur.Nom),"typePrelevement":(c.TypePrelevement),
+	Set tObj={"id":(pId),"numero":(c.Numero),"patient":(c.Patient.IPP),"nomPatient":(c.Patient.Nom),"prenomPatient":(c.Patient.Prenom),"prescripteur":(c.Prescripteur.Nom),"prenomPrescripteur":(c.Prescripteur.Prenom),"typePrelevement":(c.TypePrelevement),
 		"date":(c.DateEnsemencement),"germe":(c.Germe),"famille":(c.FamilleGerme),"statut":($GET(^Labo.Micro.Etat(pId),"RENDUE"))}
 	Do tObj.%Set("positive",c.Positive=1,"boolean")
+	Set tSes=$LISTGET($GET(^Labo.Micro.Trace(pId)),1) If tSes'="" Set tObj.session=tSes,tObj.trace="/csp/healthshare/labomicro/EnsPortal.VisualTrace.zen?SESSIONID="_tSes
 	If pDetail Set tObj.antibiogramme=..Lignes("SELECT Antibiotique AS antibiotique, ClasseAntibiotique AS classe, CMI AS cmi, Interpretation AS interpretation FROM Labo_Micro.Antibiogramme WHERE Culture = ? ORDER BY ID",pId)
 	Quit tObj
 }
